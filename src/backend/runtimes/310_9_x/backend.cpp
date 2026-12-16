@@ -1,15 +1,9 @@
 #include "backend/runtimes/310_9_x/backend_core.h"
 #include "common/mod_api.h"
 
-#ifdef _WIN32
-#define DLSSG_EXPORT extern "C" __declspec(dllexport)
-#else
-#define DLSSG_EXPORT extern "C"
-#endif
-
 using namespace dlssg::backend;
 
-DLSSG_EXPORT uint32_t DlssgMod_GetInfo(DlssgModBackendInfo* info) {
+uint32_t DlssgMod_GetInfo(DlssgModBackendInfo* info) {
     if (info == nullptr || info->size != DLSSG_MOD_BACKEND_INFO_SIZE ||
         info->abi != DLSSG_MOD_ABI) {
         return 0xFFFFFFFFu;
@@ -37,7 +31,7 @@ DLSSG_EXPORT uint32_t DlssgMod_GetInfo(DlssgModBackendInfo* info) {
     return 0;
 }
 
-DLSSG_EXPORT int32_t DlssgMod_Install(const DlssgModOptions* options) {
+int32_t DlssgMod_Install(const DlssgModOptions* options) {
     if (options == nullptr || options->size != DLSSG_MOD_OPTIONS_SIZE ||
         options->abi != DLSSG_MOD_ABI || options->module == nullptr ||
         options->tuning.size != DLSSG_MOD_TUNING_SIZE ||
@@ -50,7 +44,7 @@ DLSSG_EXPORT int32_t DlssgMod_Install(const DlssgModOptions* options) {
     return -1;
 }
 
-DLSSG_EXPORT int32_t DlssgMod_TuringHost(void) {
+int32_t DlssgMod_TuringHost(void) {
     const BackendState& s = state();
     return (s.installed && s.turing_host) ? 1 : 0;
 }

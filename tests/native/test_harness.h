@@ -87,8 +87,8 @@ std::string format_eq(const A& a, const B& b, const char* expr_a, const char* ex
 
 #define CHECK_EQ(actual, expected)                                                   \
     do {                                                                             \
-        const auto& dlssg_test_a = (actual);                                         \
-        const auto& dlssg_test_b = (expected);                                       \
+        const auto dlssg_test_a = (actual);                                          \
+        const auto dlssg_test_b = (expected);                                        \
         if (!(dlssg_test_a == dlssg_test_b)) {                                       \
             throw ::dlssg_test::Failure(::dlssg_test::format_eq(                       \
                 dlssg_test_a, dlssg_test_b, #actual, #expected, __FILE__, __LINE__));  \

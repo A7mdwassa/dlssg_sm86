@@ -14,6 +14,12 @@
 extern "C" {
 #endif
 
+#if defined(_WIN32) && defined(DLSSG_BACKEND_EXPORTS)
+#define DLSSG_BACKEND_API __declspec(dllexport)
+#else
+#define DLSSG_BACKEND_API
+#endif
+
 enum {
     DLSSG_MOD_ABI = 1,
     DLSSG_MOD_BACKEND_INFO_SIZE = 72,
@@ -65,9 +71,29 @@ typedef uint32_t (*DlssgModGetInfoFn)(DlssgModBackendInfo* info);
 typedef int32_t (*DlssgModInstallFn)(const DlssgModOptions* options);
 typedef int32_t (*DlssgModTuringHostFn)(void);
 
-uint32_t DlssgMod_GetInfo(DlssgModBackendInfo* info);
-int32_t DlssgMod_Install(const DlssgModOptions* options);
-int32_t DlssgMod_TuringHost(void);
+DLSSG_BACKEND_API uint32_t DlssgMod_GetInfo(DlssgModBackendInfo* info);
+DLSSG_BACKEND_API int32_t DlssgMod_Install(const DlssgModOptions* options);
+DLSSG_BACKEND_API int32_t DlssgMod_TuringHost(void);
+DLSSG_BACKEND_API int32_t DlssgMod_ConfigureCapture(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_ConfigureCaptureSr(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_ConfigureCrashRecord(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_ConfigureDebugOverlay(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_ConfigureDetailRestore(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_ConfigureImageApprox(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_ConfigureProbe(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_ConfigureRr(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_ConfigureSr(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_ConfigureSrTiers(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_ConfigureXefg(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_InstallCaptureSr(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_InstallDebugOverlay(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_InstallFrameTiming(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_InstallRr(const void* options);
+DLSSG_BACKEND_API int32_t DlssgMod_InstallSr(const void* options);
+DLSSG_BACKEND_API int32_t SM86Bridge_GetStats(void* out);
+DLSSG_BACKEND_API int32_t SM86Bridge_SetObserver(void* observer);
+DLSSG_BACKEND_API int32_t SM86Bridge_ProbeRequirements(void* handle, uint32_t* bridge_flags,
+                                                        uint32_t* status_out);
 
 #ifdef __cplusplus
 }

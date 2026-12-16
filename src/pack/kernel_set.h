@@ -432,7 +432,8 @@ inline OpenResult openKernelSetsDirectory(const std::string& rootPath,
         const fs::path normalized = set_path.lexically_normal();
         const fs::path root_normalized = root.lexically_normal();
         std::string rel_why;
-        const std::string rel = normalized.lexically_relative(root_normalized).string();
+        const std::string rel =
+            normalized.lexically_relative(root_normalized).generic_string();
         if (!dlssg::packutil::isSafePackRelativePath(rel, rel_why)) {
             return fail("set", "set path escapes the set directory");
         }

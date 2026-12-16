@@ -640,8 +640,8 @@ TEST_CASE(proxy_log_formatting_and_file_output) {
         std::filesystem::temp_directory_path() / "dlssg_sm86_proxy_log_test";
     std::filesystem::remove_all(temp_dir);
     const std::string temp_dir_string = temp_dir.string();
-    CHECK_EQ(resolveLogDirectory(temp_dir_string, "logs"),
-             temp_dir_string + "/logs");
+    CHECK(std::filesystem::path(resolveLogDirectory(temp_dir_string, "logs")) ==
+          temp_dir / "logs");
 
     Config config;
     config.level = Level::Trace;
@@ -655,7 +655,8 @@ TEST_CASE(proxy_log_formatting_and_file_output) {
     config.version = "0.4.3-bugfix2";
     CHECK(init(config));
     CHECK(initialized());
-    CHECK_EQ(logFilePath(), temp_dir_string + "/logs/dlssg_sm86.log");
+    CHECK(std::filesystem::path(logFilePath()) ==
+          temp_dir / "logs" / "dlssg_sm86.log");
     write(Level::Error, "configuration_invalid", "\"key\":\"x\"");
     write(Level::Trace, "qualified");
     write(Level::Trace, "filtered_after_shutdown");
@@ -667,9 +668,12 @@ TEST_CASE(proxy_log_formatting_and_file_output) {
     write(Level::Info, "configuration", "\"enabled\":true");
     shutdown();
 
-    std::ifstream input(temp_dir / "logs" / "dlssg_sm86.log");
-    std::string content((std::istreambuf_iterator<char>(input)),
-                        std::istreambuf_iterator<char>());
+    std::string content;
+    {
+        std::ifstream input(temp_dir / "logs" / "dlssg_sm86.log");
+        content.assign((std::istreambuf_iterator<char>(input)),
+                       std::istreambuf_iterator<char>());
+    }
     CHECK(content.find("{\"event\":\"log_session\"") != std::string::npos);
     CHECK(content.find("\"exe\":\"test.exe\"") != std::string::npos);
     CHECK(content.find("\"pid\":4242") != std::string::npos);
