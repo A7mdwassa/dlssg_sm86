@@ -13,6 +13,8 @@ enable_testing()
 add_executable(sm86_tests
     tests/native/test_main.cpp
     tests/native/smoke_test.cpp
+    tests/native/common_abi_test.cpp
+    tests/native/common_policy_test.cpp
 )
 target_include_directories(sm86_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
