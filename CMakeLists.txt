@@ -10,6 +10,12 @@ option(DLSSG_BUILD_GPU_TESTS "Build optional Windows/GPU test tools" OFF)
 
 enable_testing()
 
+file(GLOB_RECURSE DLSSG_CORE_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
+)
+add_library(dlssg_core STATIC ${DLSSG_CORE_SOURCES})
+target_include_directories(dlssg_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
 file(GLOB DLSSG_NATIVE_TESTS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/native/*_test.cpp"
 )
@@ -21,9 +27,12 @@ target_include_directories(sm86_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/native"
 )
+target_link_libraries(sm86_tests PRIVATE dlssg_core)
 if(MSVC)
+    target_compile_options(dlssg_core PRIVATE /W4 /permissive- /utf-8)
     target_compile_options(sm86_tests PRIVATE /W4 /permissive- /utf-8)
 else()
+    target_compile_options(dlssg_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
     target_compile_options(sm86_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME sm86_tests COMMAND sm86_tests)
