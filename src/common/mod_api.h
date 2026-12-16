@@ -65,6 +65,10 @@ typedef uint32_t (*DlssgModGetInfoFn)(DlssgModBackendInfo* info);
 typedef int32_t (*DlssgModInstallFn)(const DlssgModOptions* options);
 typedef int32_t (*DlssgModTuringHostFn)(void);
 
+uint32_t DlssgMod_GetInfo(DlssgModBackendInfo* info);
+int32_t DlssgMod_Install(const DlssgModOptions* options);
+int32_t DlssgMod_TuringHost(void);
+
 #ifdef __cplusplus
 }
 
