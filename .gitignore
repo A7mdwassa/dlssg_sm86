@@ -17,7 +17,7 @@
 /dlssg_sm86/jit/
 
 # Build outputs
-/build/
+/build*/
 /out/
 /dist/
 CMakeFiles/
