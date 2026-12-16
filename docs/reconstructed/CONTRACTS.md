@@ -1,0 +1,107 @@
+# Recovered Behavioral Contracts
+
+These are the invariants reconstructed from the binaries and shipped docs. They
+are implemented in `src/common/`, `src/proxy/`, `src/backend/`, and pinned by
+the native/Python tests.
+
+## Loader/backend ABI
+
+- `ModOptions` (80 bytes): `size=80, abi=1`, proxy module, route flags, log path,
+  nested tuning struct (44 bytes: max generated frames default 3, log level 2,
+  file=1, evaluateEvery=120, markers 8/8/scale 3). Binary evidence:
+  `version.dll` `sub_1800136F0`/`sub_180037800`; backend `DlssgMod_Install` at
+  RVA `0x5d5a0`.
+- `ModBackendInfo` (72 bytes): `size=72, abi=1`, max generated frames 5, backend
+  id `dlssg-310.9.16-d3d12-sm86`, runtime SHA-256 `cadee1aa…bea72`, runtime
+  version (`pending` before install), kernel-pack found/outcome + three strings.
+  Binary evidence: `DlssgMod_GetInfo` RVA `0x5d480`.
+- `SM86BridgeStats`: size 104 (`0x68`), append-only; `realCopiesSkipped` at
+  offset 88 is retired and always zero.
+
+## Proxy / INI / runtime selection
+
+- Six proxies are one source compiled under `version`, `winmm`, `dbghelp`,
+  `dinput8`, `dxgi`, `d3d12`; the first loaded is active, later ones are
+  `standby`. Forwarders preserve names+ordinals.
+- INI values are strict: out-of-range/invalid values emit
+  `configuration_invalid` and disable the owning feature group, never clamp.
+  `[FrameGeneration] Engine` selects DLSS (6X cap) or XeSS (4X cap, `>3` refused
+  as `max_generated_frames_unsupported`). Removed keys are not read.
+- Effective SR keys in the binary include `Auto-INT8`, `Auto-PERF` and per-tier
+  `Tier*` overrides despite stale INSTALL prose claiming removal (binary +
+  README + `version.dll` strings are authoritative).
+- Runtime selection (`Bundled`/`External`/`Pinned`) enforces the backend's
+  runtime SHA-256; failures refuse the `nvngx_dlssg.dll` load rather than
+  handing back the game's runtime. Relative paths resolve against the proxy
+  directory.
+- Architecture spoof: only Turing `0x160`/Ampere `0x170` are rewritten (Auto:
+  Turing→Blackwell `0x1b0`, Ampere→Ada `0x190`). Exclusions: `_nvngx.dll`,
+  `nvngx_*`, `nvapi*`, `sm86_backend.dll`, `\DriverStore\FileRepository\`,
+  NGX model store except `models\sl_*`, and `.bin` modules outside
+  `models\sl_*`. Early kernel32-only peek decides the process policy; parsed
+  mismatch only logs `spoof_policy_mismatch`. Automatic records stay silent on
+  non-Turing hardware.
+
+## Kernel selection / routing
+
+- Family: SM75→sm75, SM86→sm86, all other SM→sm86-family PTX.
+  `KernelImage=Auto` prefers cubin when physical SM equals target and pack has
+  cubins; `PTX` always PTX; explicit `Cubin` never falls back to PTX and refuses
+  RTX40/50 with `no_sm89_sm120_cubin` or missing pack cubin with
+  `pack_has_no_cubin`; `Original` replaces no kernels and conflicts with
+  explicit PTX/Cubin. Driver floor is R580 / CUDA 13.0 (`13000`).
+- RTX40/50 route: RTX name and SM 89/120; PTX unless Original. RTX40 Original
+  with `MaxGeneratedFrames>1` is refused with
+  `max_generated_frames_unsupported:runtime_kernels`.
+- A selected project route never falls back to runtime kernels when the pack is
+  missing/rejected (`fg_kernels_unavailable` / `fg_feature_refused`).
+- Handle registry resets the meaning of every handle on bind; stale variants
+  from recycled handles are never selected; row-level RVA checks are enforced.
+
+## Runtime profiles (310.9.x)
+
+Both 216-byte table entries are byte-exact from backend `.rdata` RVAs
+`0x20AE40` (310.9.1) and `0x20AF18` (310.9.16). Known fields include
+`populate` (`0x166d0` / `0x165d0`), `hookMinimum` (`0x13fc0` / `0x13eb0`),
+`uirParam` (`0x342b0` / `0x33e80`), `presetSelect` (`0x344f0` / `0x340e0`),
+`getSM` (`0x1b7d0` / `0x1b6c0`), DRS limit key `0x104C9A99`, and max frames 5.
+
+## SR / RR / XeSS
+
+- SR modes: Off, Auto-INT8, Auto-PERF, M/L-INT8, M/L-PERF, M/L-FP16; per-tier
+  overrides Auto/Native/Off/M/L-INT8/M/L-PERF/M/L-FP16. Smart auto accelerates
+  only Performance (M) and UltraPerformance (L), leaving upper tiers Native.
+  Precision (`*-INT8`) and Performance (`*-PERF`) families cannot mix
+  (`mixed_int8_and_perf_tiers`).
+- SR gate requires RTX name, SM75/86, CUDA + driver floor, valid pack with a
+  set for the device. LDR tone-mapped input is declined by design (`mvlo_ldr`)
+  while the preset is still pinned. Vulkan refuses auxiliary rewrites.
+  `KernelSetSM` override forces PTX, waives width binding, and refuses when the
+  pack has no such set (`kernel_set_override_missing`).
+- RR: Off/Mixed/Performance; Mixed selects `rr2`, Performance selects
+  `rr2_perf`; 16 launches, 2 native encoders, 14 replaced; `Observe>0` replaces
+  nothing; full INT8 set without `native_launches` refused; gate failure
+  forwards the game's own snippet; preset F requires driver R580.
+- XeSS-FG: `MaxGeneratedFrames==1`→model18 (2X), 2/3/0→model15 (2X–4X), >3
+  refused, no fallback to DLSS. Accepted backbuffer formats: RGBA8/BGRA8/R10G10B10A2
+  UNORM or TYPELESS. `UseHudless=Auto/0` interpolates the full frame; `1` is
+  strict HUD-less. Synthetic handles stay below OptiScaler's 1,000,000 limit.
+  Blackwell uses `.bw` for INT8 tensor-core kernels where present (21 images in
+  model18, 9 own images in model15), shared PTX otherwise.
+
+## Diagnostics
+
+- Frame timing assembler: SR before an FG group attaches to that group; an SR
+  arriving inside an open group belongs to the next real frame; missing
+  MultiFrameIndex=1 groups are `orphan`; missing/lost stamps flag `x:sr`/`x:fg`;
+  clean exit writes `# end`.
+- HUD latches text/widths once per real-frame group; row 1 format
+  `DL  1.7MS [RL] [G1]...`; hotkey press arms an official/accelerated toggle that
+  applies at the next frame boundary.
+- Capture start modes: 0 immediate, 1 Reset or newly created feature, 2 newly
+  created feature only; key gate plus 3-minute timeout. CaptureSR defaults:
+  Insert key, one burst per key, 8 GiB default cap when unlimited bursts without
+  explicit cap, StartOnCreate disabled for stride!=1 or bursts!=1.
+- Numeric getter/pointer alias answers are demoted to opaque, non-reproducible.
+- Crash record maps Windows exception codes and module roles to `fg_gate_crash`
+  JSON, `ours` true only for backend/proxy.
