@@ -62,6 +62,7 @@ for name in version winmm dbghelp dinput8 dxgi d3d12; do
       ../../../src/proxy/file_hash.cpp \
       ../../../src/proxy/loader/log.cpp \
       ../../../src/proxy/loader/arch_spoof.cpp \
+      ../../../src/proxy/loader/nvapi_cu_bridge.cpp \
       "../../../src/proxy/generated/$name/proxy.cpp" \
       ../../../third_party/Detours/src/detours.cpp \
       ../../../third_party/Detours/src/modules.cpp \

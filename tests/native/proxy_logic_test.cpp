@@ -170,6 +170,7 @@ TEST_CASE(proxy_ini_engine_layout_and_ceilings) {
     CHECK_EQ(flowResolutionCode(FlowResolution::Coarse), 0x410u);
     CHECK_EQ(flowResolutionCode(FlowResolution::Middle), 0x408u);
     CHECK_EQ(flowResolutionCode(FlowResolution::Fine), 0x208u);
+    CHECK_EQ(flowResolutionCode(FlowResolution::CoarseAt4K), 0x1410u);
     CHECK_EQ(parseFlowResolution("coarseat4k"), FlowResolution::CoarseAt4K);
     CHECK(!parseFlowResolution("Ultra").has_value());
     CHECK_EQ(parseUseHudless("Auto"), UseHudless::Auto);
@@ -691,6 +692,7 @@ TEST_CASE(proxy_log_formatting_and_file_output) {
 
 TEST_CASE(proxy_arch_spoof_delayed_log_and_fields) {
     using namespace dlssg::proxy::arch_spoof;
+    CHECK_EQ(kNvapiGpuGetArchInfoInterfaceId, 0xD8265D24u);
     CHECK_EQ(std::string_view(triggerName(Trigger::DllMain)), "dllmain");
     CHECK_EQ(std::string_view(triggerName(Trigger::NvapiLoad)), "nvapi_load");
     CHECK_EQ(std::string_view(triggerName(Trigger::DependencyLoad)),

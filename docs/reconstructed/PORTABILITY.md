@@ -2,15 +2,15 @@
 
 ## Verified on this host
 
-- **Linux native (GCC 16, C++20, `-Wall -Wextra -Wpedantic -Werror`)**: all
-  portable logic and native tests compile and pass under CTest; Python unittest
-  suite (28 tests) passes.
+- **Linux native (GCC 16, C++20, `-Wall -Wextra -Wpedantic -Werror`)**:
+  `sm86_tests` passes **102/102** and the Python unittest suite passes **34/34**
+  through `ctest --test-dir build --output-on-failure`.
 - **Windows x64 native PE via msvc-wine (MSVC 19.44.35230 / Windows SDK
   10.0.26100.0 / CUDA 13.5 wrappers)**:
   - `scripts/build_windows_tests_msvc_wine.sh` compiles every reconstructed
-    source file (including `loader.cpp` Win32 body and vendored Detours), links
-    `build-win/sm86_tests_win.exe`, and runs it under Wine. Current result:
-    **97 passed, 0 failed**.
+    source file (including `loader.cpp` Win32 body, `nvapi_cu_bridge.cpp`, and
+    vendored Detours), links `build-win/sm86_tests_win.exe`, and runs it under
+    Wine. Current result: **104 passed, 0 failed**.
   - `scripts/build_windows_artifacts_msvc_wine.sh` builds
     `build-win/backend/sm86_backend.dll` (22 exports, zero ordinal imports) and
     all six proxy DLLs (`version`, `winmm`, `dbghelp`, `dinput8`, `dxgi`,
@@ -21,26 +21,42 @@
   surface, zero ordinal imports (shipped backend, built backend, built proxies),
   metadata hashes, XeSS generated tables, factory INI, 81 event strings, and no
   tracked binaries. Report: `FIDELITY.md`.
+- **Live game run (2026-12-16)**: 007 First Light `Retail/007FirstLight.exe`
+  launched through Heroic (`sideload`, Proton-Wineland Latest,
+  `PROTON_ENABLE_NVAPI=1`, `PROTON_NVIDIA_NVCUDA=1`, RTX 3060, driver 620.85)
+  using the fixed proxy (`build-win/proxies/version.dll`), genuine
+  `dlssg_sm86/backend/sm86_backend.dll` (SHA-256 `2e73ff16…72fdb`), genuine
+  kernel packs/runtime, and `[DLSSG] Optimized=1 Mode=Performance Preset=A`,
+  `[SuperResolution] Mode=Auto-PERF`, `[RayReconstruction] Mode=Performance`.
+  Observed in `dlssg_sm86/logs/dlssg_sm86.log`:
+  - `nvapi_cu_bridge`: `bridge:"vkd3d-proton_cumodule"`, `target_sm:86`.
+  - `fg_gate_create_feature` feature 1 -> `status:"0x1"`, feature 11 ->
+    `status:"0x1"`, `succeeded:true` (no `0xbad00002` refusal).
+  - `fg_gate_summary`: `create_calls:2`, `create_failures:0`,
+    `last_create_status:"0x1"`, `hooks_installed:true`.
+  - 65 `cu_function_create` events with `status:0`; 64 `cu_chain_launch`
+    events with `status:0`; evaluate samples reached `feature_sequence:4320`
+    with `failed_launches_total:0`.
+  - Backend installs: FG `status:0` with `route_flags:33554508` (`0x0200004c`),
+    optimized tier 1 exact, kernel pack 71/71 matched; SR `status:0`
+    (`Auto-PERF`); RR `status:0` (`Performance`, `rr2_perf`).
 
-## Not runtime-verified here
+## Not exhaustively verified
 
-This host has no D3D12 game or RTX GPU execution path for the mod. The following
-remain source-complete/contract-tested but not exercised live:
+The live run covers DLSS Frame Generation with the configured optimized route
+in this one title; the following remain contract/syntax tested or only partly
+exercised live:
 
-- Live NGX-core detours (`CreateFeature`/`EvaluateFeature`/requirements),
-  deferred `LoadLibrary` hooking of `nvngx_dlssg.dll` / `_nvngx.dll`, and real
-  CUDA/NVAPI device selection.
-- Actual GPU kernel submission/replacement/fusion, image patches, SR/RR snippet
-  runtime paths, XeSS-FG CUDA/DXIL graph execution, and weight buffer binding
-  widths against a real runtime DLL image.
-- D3D12 capture readbacks, fence tracking, HUD/marker pixel output, frame
-  timing GPU timestamp queries, and crash-filter/WER behavior.
+- Other games/GPUs, native Windows (non-Wine) execution, and other driver
+  versions.
+- Stock/default route fallback kernels and custom `DXVK_NVAPI_CUBIN_RETARGET_SM`
+  overrides (the live test's backend supplied sm86 cubins, though the bridge
+  reached `target_sm:86`).
+- Full SR/RR/XeSS-FG output fidelity on all presets/tiers, D3D12 capture
+  readbacks, fence tracking, HUD/marker pixel output, frame-timing GPU
+  timestamps, and crash-filter/WER behavior.
 - Packaging/signing with a real certificate and unmodified NVIDIA runtimes.
-- Detours is real upstream source linked into the Windows artifacts; hooks were
-  compile/link verified, not run against a game process.
+- Detours hooks in other host processes; the live run exercised the
+  `nvapi_QueryInterface` hook, the CuModule bridge, and LoadLibrary hooks
+  successfully.
 
-The Windows `DlssgMod_Install` adapter currently fails closed after ABI
-validation because hardware detection/hook installation is not executed on the
-GPU-less verification host; all install/routing rules are exercised through
-`decideInstall`, `FgGate`, SR/RR/XeSS route tests and the backend option
-exports.

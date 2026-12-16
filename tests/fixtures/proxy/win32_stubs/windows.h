@@ -53,6 +53,8 @@ using SIZE_T = std::size_t;
 #define OPEN_EXISTING 3u
 #define OPEN_ALWAYS 4u
 #define FILE_ATTRIBUTE_NORMAL 0x80u
+#define FILE_ATTRIBUTE_DIRECTORY 0x10u
+#define INVALID_FILE_ATTRIBUTES 0xFFFFFFFFu
 
 #define PAGE_EXECUTE_READWRITE 0x40u
 #define IMAGE_DOS_SIGNATURE 0x5A4Du
@@ -147,6 +149,7 @@ BOOL ReadFile(HANDLE file, LPVOID buffer, DWORD bytes, LPDWORD read, LPVOID over
 BOOL WriteFile(HANDLE file, LPCVOID buffer, DWORD bytes, LPDWORD written,
                LPVOID overlapped);
 BOOL CreateDirectoryW(LPCWSTR path, LPVOID security);
+DWORD GetFileAttributesW(LPCWSTR path);
 BOOL CloseHandle(HANDLE handle);
 int WideCharToMultiByte(UINT code_page, DWORD flags, LPCWSTR wide, int wide_count,
                         LPSTR narrow, int narrow_count, LPCSTR default_char,

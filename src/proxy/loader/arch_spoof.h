@@ -22,6 +22,8 @@
 
 namespace dlssg::proxy::arch_spoof {
 
+inline constexpr uint32_t kNvapiGpuGetArchInfoInterfaceId = 0xD8265D24u;
+
 enum class Trigger : uint8_t {
     DllMain = 0,
     NvapiLoad,

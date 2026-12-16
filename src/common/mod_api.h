@@ -70,6 +70,14 @@ typedef struct DlssgModBackendInfo {
 typedef uint32_t (*DlssgModGetInfoFn)(DlssgModBackendInfo* info);
 typedef int32_t (*DlssgModInstallFn)(const DlssgModOptions* options);
 typedef int32_t (*DlssgModTuringHostFn)(void);
+typedef int32_t (*DlssgModConfigureSrTiersFn)(const void* options);
+typedef int32_t (*DlssgModConfigureSrFn)(const void* options);
+typedef int32_t (*DlssgModInstallSrFn)(const void* options);
+typedef int32_t (*DlssgModConfigureRrFn)(const void* options);
+typedef int32_t (*DlssgModInstallRrFn)(const void* options);
+typedef int32_t (*DlssgModConfigureXefgFn)(const void* options);
+typedef int32_t (*DlssgModConfigureImageApproxFn)(const void* options);
+typedef int32_t (*DlssgModConfigureDetailRestoreFn)(const void* options);
 
 DLSSG_BACKEND_API uint32_t DlssgMod_GetInfo(DlssgModBackendInfo* info);
 DLSSG_BACKEND_API int32_t DlssgMod_Install(const DlssgModOptions* options);

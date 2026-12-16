@@ -14,6 +14,7 @@
 #include "common/runtime_identity.h"
 #include "common/spoof_policy.h"
 #include "common/sr_options.h"
+#include "proxy/backend_options.h"
 #include "proxy/file_hash.h"
 #include "proxy/ini_engines.h"
 #include "proxy/ini_parse.h"
@@ -150,6 +151,14 @@ struct BackendApi {
     DlssgModGetInfoFn get_info = nullptr;
     DlssgModInstallFn install = nullptr;
     DlssgModTuringHostFn turing_host = nullptr;
+    DlssgModConfigureSrTiersFn configure_sr_tiers = nullptr;
+    DlssgModConfigureSrFn configure_sr = nullptr;
+    DlssgModInstallSrFn install_sr = nullptr;
+    DlssgModConfigureRrFn configure_rr = nullptr;
+    DlssgModInstallRrFn install_rr = nullptr;
+    DlssgModConfigureXefgFn configure_xefg = nullptr;
+    DlssgModConfigureImageApproxFn configure_image_approx = nullptr;
+    DlssgModConfigureDetailRestoreFn configure_detail_restore = nullptr;
 };
 
 struct Settings {
@@ -175,6 +184,8 @@ struct Settings {
     int image_approx = -1;
     uint32_t image_approx_mask = 0;
     bool image_approx_mask_set = false;
+    uint32_t catmull_rom_warp = 0;
+    bool fg_mode_performance = false;
     uint32_t route_flags = 0;
 
     runtimeRequest::RuntimeMode runtime_mode = runtimeRequest::RuntimeMode::Bundled;
@@ -187,8 +198,13 @@ struct Settings {
 
     bool sr_enabled = false;
     sr::Options sr_options;
+    std::string sr_kernel_set = "dlssg_sm86\\sr";
     bool rr_enabled = false;
     rr::Options rr_options;
+    std::string rr_kernel_set = "dlssg_sm86\\rr";
+    ini::FlowResolution xefg_flow = ini::FlowResolution::Middle;
+    ini::UseHudless xefg_hudless = ini::UseHudless::Auto;
+    bool xefg_mode_performance = false;
     bool frame_timing = false;
     bool crash_record = true;
     uint32_t marker_scale = 3;
@@ -215,9 +231,17 @@ struct LoaderState {
     Settings settings;
     spoof::Peek startup_peek;
     bool hooks_installed = false;
-    bool backend_attempted = false;
-    bool backend_ready = false;
+    std::recursive_mutex backend_mutex;
+    bool backend_load_attempted = false;
+    bool backend_loaded = false;
+    std::string backend_runtime_sha256;
     BackendApi backend;
+    bool fg_install_attempted = false;
+    bool fg_ready = false;
+    bool sr_install_attempted = false;
+    bool sr_ready = false;
+    bool rr_install_attempted = false;
+    bool rr_ready = false;
     bool forward_resolved = false;
     uint32_t forward_resolved_count = 0;
     std::vector<std::string> forward_missing_names;
@@ -479,6 +503,16 @@ void parseSettingsText(const std::string& text, Settings& settings,
                               settings.fg_enabled);
             }
         }
+        const auto catmull = ini::getIntInRange(
+            doc, "FrameGeneration", "CatmullRomWarp", 0, 2,
+            "a whole number from 0 to 2");
+        if (catmull.status == ini::Status::Ok) {
+            settings.catmull_rom_warp = static_cast<uint32_t>(catmull.value);
+        } else if (catmull.status == ini::Status::Invalid) {
+            recordInvalid(settings, pending, "FrameGeneration", "CatmullRomWarp",
+                          textValue("FrameGeneration", "CatmullRomWarp"),
+                          "0, 1 or 2", catmull.reason, settings.fg_enabled);
+        }
     }
 
     // [DLSSG]
@@ -505,22 +539,55 @@ void parseSettingsText(const std::string& text, Settings& settings,
                           textValue("DLSSG", "Preset"), "A, B or C",
                           preset.reason, settings.fg_enabled);
         }
+        if (const auto raw_mode = doc.get("DLSSG", "Mode")) {
+            const auto mode = ini::parsePerformanceMode(*raw_mode);
+            if (!mode) {
+                recordInvalid(settings, pending, "DLSSG", "Mode", *raw_mode,
+                              "Quality or Performance",
+                              "not Quality or Performance",
+                              settings.fg_enabled);
+            } else {
+                settings.fg_mode_performance =
+                    *mode == ini::PerformanceMode::Performance;
+            }
+        }
     }
 
     // [XeSSFG]
     {
         const auto raw = doc.get("XeSSFG", "FlowResolution");
-        if (raw && !ini::parseFlowResolution(*raw)) {
-            recordInvalid(settings, pending, "XeSSFG", "FlowResolution", *raw,
-                          "Coarse, Middle, Fine or CoarseAt4K",
-                          "not Coarse, Middle, Fine or CoarseAt4K",
-                          settings.fg_enabled);
+        if (raw) {
+            const auto flow = ini::parseFlowResolution(*raw);
+            if (!flow) {
+                recordInvalid(settings, pending, "XeSSFG", "FlowResolution", *raw,
+                              "Coarse, Middle, Fine or CoarseAt4K",
+                              "not Coarse, Middle, Fine or CoarseAt4K",
+                              settings.fg_enabled);
+            } else {
+                settings.xefg_flow = *flow;
+            }
         }
         const auto raw_hudless = doc.get("XeSSFG", "UseHudless");
-        if (raw_hudless && !ini::parseUseHudless(*raw_hudless)) {
-            recordInvalid(settings, pending, "XeSSFG", "UseHudless",
-                          *raw_hudless, "Auto, 0 or 1",
-                          "Auto, 0 or 1", settings.fg_enabled);
+        if (raw_hudless) {
+            const auto hudless = ini::parseUseHudless(*raw_hudless);
+            if (!hudless) {
+                recordInvalid(settings, pending, "XeSSFG", "UseHudless",
+                              *raw_hudless, "Auto, 0 or 1",
+                              "Auto, 0 or 1", settings.fg_enabled);
+            } else {
+                settings.xefg_hudless = *hudless;
+            }
+        }
+        if (const auto raw_mode = doc.get("XeSSFG", "Mode")) {
+            const auto mode = ini::parsePerformanceMode(*raw_mode);
+            if (!mode) {
+                recordInvalid(settings, pending, "XeSSFG", "Mode", *raw_mode,
+                              "Quality or Performance",
+                              "Quality or Performance", settings.fg_enabled);
+            } else {
+                settings.xefg_mode_performance =
+                    *mode == ini::PerformanceMode::Performance;
+            }
         }
         if (settings.engine == limits::Engine::Dlss) {
             for (const auto& entry : doc.entriesIn("XeSSFG")) {
@@ -763,7 +830,7 @@ void parseSettingsText(const std::string& text, Settings& settings,
             if (!mode) {
                 settings.sr_enabled = false;
                 recordInvalid(settings, pending, "SuperResolution", "Mode", *raw,
-                              "Off, M-INT8, L-INT8, M-PERF, L-PERF, M-FP16 or L-FP16",
+                              "Off, Auto-INT8, Auto-PERF, M-INT8, L-INT8, M-PERF, L-PERF, M-FP16 or L-FP16",
                               "not a valid SuperResolution Mode",
                               settings.fg_enabled);
             } else {
@@ -800,6 +867,26 @@ void parseSettingsText(const std::string& text, Settings& settings,
                               "not Auto, 75, 86 or 120", settings.fg_enabled);
             } else {
                 settings.sr_options.kernel_set_sm = *sm;
+            }
+        }
+        if (const auto raw_set = doc.get("SuperResolution", "KernelSet")) {
+            if (!raw_set->empty()) settings.sr_kernel_set = *raw_set;
+        }
+        const char* tier_keys[static_cast<std::size_t>(sr::Tier::Count)] = {
+            "TierDLAA", "TierQuality", "TierBalanced",
+            "TierPerformance", "TierUltraPerformance", "TierUltraQuality"};
+        for (std::size_t i = 0; i < static_cast<std::size_t>(sr::Tier::Count); ++i) {
+            const auto raw_tier = doc.get("SuperResolution", tier_keys[i]);
+            if (!raw_tier) continue;
+            const auto action = sr::parseTierAction(*raw_tier);
+            if (!action) {
+                settings.sr_enabled = false;
+                recordInvalid(settings, pending, "SuperResolution", tier_keys[i],
+                              *raw_tier,
+                              "Auto, Native, Off, M-INT8, L-INT8, M-PERF, L-PERF, M-FP16 or L-FP16",
+                              "not one of the tier actions", settings.fg_enabled);
+            } else {
+                settings.sr_options.tiers[i] = *action;
             }
         }
         const auto observe = ini::getIntInRange(doc, "SuperResolution",
@@ -864,6 +951,9 @@ void parseSettingsText(const std::string& text, Settings& settings,
                           textValue("RayReconstruction", "ObserveFrames"),
                           "a whole number from 1 to 64", observe_frames.reason,
                           settings.fg_enabled);
+        }
+        if (const auto raw_set = doc.get("RayReconstruction", "KernelSet")) {
+            if (!raw_set->empty()) settings.rr_kernel_set = *raw_set;
         }
         const auto raw_image = doc.get("RayReconstruction", "KernelImage");
         if (raw_image) {
@@ -987,7 +1077,7 @@ void parseSettingsText(const std::string& text, Settings& settings,
     } else if (settings.router == "SM86") {
         flags |= bridge::kFlagPinTarget;
     }
-    if (settings.max_generated_frames > 0) {
+    if (settings.max_generated_frames > 1) {
         flags |= bridge::kFlagMultiFrameRequested;
     }
     switch (settings.kernel_image) {
@@ -1003,7 +1093,14 @@ void parseSettingsText(const std::string& text, Settings& settings,
         case kernels::RequestedImage::Auto:
             break;
     }
-    if (settings.image_approx_mask_set) flags |= bridge::kFlagImageApprox;
+    backendOptions::FgRouteFlagInput fg_flags;
+    fg_flags.optimized_tier = settings.optimized_tier;
+    fg_flags.disable_fusions = settings.disable_fusions;
+    fg_flags.image_patches = settings.image_patches;
+    fg_flags.image_approx = settings.image_approx;
+    fg_flags.catmull_rom_warp = settings.catmull_rom_warp;
+    flags |= backendOptions::optimizedRouteFlags(fg_flags);
+    flags |= backendOptions::presetRouteFlags(settings.preset);
     settings.route_flags = flags;
 }
 
@@ -1175,12 +1272,39 @@ struct PrepareResult {
     HMODULE module = nullptr;
 };
 
-bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
-                   std::string_view runtime_path_utf8, HMODULE runtime_module) {
+DlssgModTuningOptions buildTuning(const Settings& settings) {
+    DlssgModTuningOptions tuning = abi::defaultTuning();
+    tuning.max_generated_frames = settings.max_generated_frames;
+    tuning.log_level = static_cast<uint32_t>(settings.log_config.level);
+    tuning.log_to_file = settings.log_config.file ? 1u : 0u;
+    tuning.evaluate_every = settings.evaluate_every;
+    tuning.marker_enabled = settings.marker_enabled ? 1u : 0u;
+    tuning.marker_scale = settings.marker_scale;
+    return tuning;
+}
+
+void logBackendUnusable(std::string_view feature, std::string_view kind,
+                        std::string_view reason, std::string_view remedy,
+                        std::string_view missing = {}) {
+    std::string fields;
+    appendField(fields, log::jsonStringField("kind", kind));
+    appendField(fields, log::jsonStringField("reason", reason));
+    if (!missing.empty()) {
+        appendField(fields, log::jsonStringField("missing_names", missing));
+    }
+    appendField(fields, log::jsonStringField("remedy", remedy));
+    logNow(log::Level::Error, "backend_unusable", fields);
+    std::string install_fields;
+    appendField(install_fields, log::jsonNumberField("status", -100));
+    appendField(install_fields, log::jsonStringField("feature", feature));
+    logNow(log::Level::Error, "backend_install", install_fields);
+}
+
+bool ensureBackendLoaded(std::string_view feature) {
     LoaderState& state = loaderState();
-    if (state.backend_ready) return true;
-    if (state.backend_attempted) return false;
-    state.backend_attempted = true;
+    if (state.backend_loaded) return true;
+    if (state.backend_load_attempted) return false;
+    state.backend_load_attempted = true;
     Settings& settings = state.settings;
 
     const std::wstring backend_path =
@@ -1208,25 +1332,11 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
                 log::jsonStringField("expected_runtime_version",
                                      runtime::kDefaultRuntimeVersion));
 
-    auto logUnusable = [&](std::string_view kind, std::string_view reason,
-                           std::string_view remedy, std::string_view missing = {}) {
-        std::string fields;
-        appendField(fields, log::jsonStringField("kind", kind));
-        appendField(fields, log::jsonStringField("reason", reason));
-        if (!missing.empty()) {
-            appendField(fields, log::jsonStringField("missing_names", missing));
-        }
-        appendField(fields, log::jsonStringField("remedy", remedy));
-        logNow(log::Level::Error, "backend_unusable", fields);
-        std::string install_fields;
-        appendField(install_fields, log::jsonNumberField("status", -100));
-        logNow(log::Level::Error, "backend_install", install_fields);
-    };
-
     if (module == nullptr) {
         logNow(log::Level::Info, "backend_loaded", loaded_fields);
-        logUnusable(
-            "not_loaded", "the backend DLL could not be loaded (LoadLibraryExW failed): it is missing from this installation, or antivirus / Windows Smart App Control refused it",
+        logBackendUnusable(
+            feature, "not_loaded",
+            "the backend DLL could not be loaded (LoadLibraryExW failed): it is missing from this installation, or antivirus / Windows Smart App Control refused it",
             "check that dlssg_sm86\\backend\\sm86_backend.dll is next to the proxy and allow the whole dlssg_sm86 directory in the antivirus, or turn off Windows Smart App Control; this DLL ships signed and is never written at run time");
         return false;
     }
@@ -1239,6 +1349,23 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
         reinterpret_cast<DlssgModInstallFn>(GetProcAddress(module, "DlssgMod_Install"));
     api.turing_host = reinterpret_cast<DlssgModTuringHostFn>(
         GetProcAddress(module, "DlssgMod_TuringHost"));
+    api.configure_sr_tiers = reinterpret_cast<DlssgModConfigureSrTiersFn>(
+        GetProcAddress(module, "DlssgMod_ConfigureSrTiers"));
+    api.configure_sr = reinterpret_cast<DlssgModConfigureSrFn>(
+        GetProcAddress(module, "DlssgMod_ConfigureSr"));
+    api.install_sr = reinterpret_cast<DlssgModInstallSrFn>(
+        GetProcAddress(module, "DlssgMod_InstallSr"));
+    api.configure_rr = reinterpret_cast<DlssgModConfigureRrFn>(
+        GetProcAddress(module, "DlssgMod_ConfigureRr"));
+    api.install_rr = reinterpret_cast<DlssgModInstallRrFn>(
+        GetProcAddress(module, "DlssgMod_InstallRr"));
+    api.configure_xefg = reinterpret_cast<DlssgModConfigureXefgFn>(
+        GetProcAddress(module, "DlssgMod_ConfigureXefg"));
+    api.configure_image_approx = reinterpret_cast<DlssgModConfigureImageApproxFn>(
+        GetProcAddress(module, "DlssgMod_ConfigureImageApprox"));
+    api.configure_detail_restore = reinterpret_cast<DlssgModConfigureDetailRestoreFn>(
+        GetProcAddress(module, "DlssgMod_ConfigureDetailRestore"));
+
     const char* required_exports[] = {
         "DlssgMod_GetInfo",
         "DlssgMod_Install",
@@ -1267,9 +1394,16 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
             missing += name;
         }
     }
-    if (!missing.empty() || api.get_info == nullptr || api.install == nullptr) {
-        logUnusable(
-            "missing_exports", "the backend DLL loaded but lacks exports of this release (a proxy and a backend from two different releases in one installation)",
+    if (!missing.empty() || api.get_info == nullptr || api.install == nullptr ||
+        api.configure_sr == nullptr || api.install_sr == nullptr ||
+        api.configure_rr == nullptr || api.install_rr == nullptr ||
+        api.configure_sr_tiers == nullptr || api.configure_xefg == nullptr ||
+        api.configure_image_approx == nullptr ||
+        api.configure_detail_restore == nullptr) {
+        logNow(log::Level::Info, "backend_loaded", loaded_fields);
+        logBackendUnusable(
+            feature, "missing_exports",
+            "the backend DLL loaded but lacks exports of this release (a proxy and a backend from two different releases in one installation)",
             "replace the whole dlssg_sm86 directory with the one from this release",
             missing);
         FreeLibrary(module);
@@ -1280,7 +1414,6 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
     info.size = static_cast<uint32_t>(sizeof(info));
     info.abi = DLSSG_MOD_ABI;
     const uint32_t info_status = api.get_info(&info);
-    (void)info_status;
     std::string loaded2;
     appendField(loaded2, log::jsonStringField("path", backend_utf8));
     appendField(loaded2,
@@ -1297,15 +1430,41 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
                                               runtime::kDefaultRuntimeVersion));
     logNow(log::Level::Info, "backend_loaded", loaded2);
 
-    if (!abi::handshakeValid(info)) {
-        logUnusable(
-            "abi_mismatch", "loader / backend ABI mismatch (a proxy and a backend from two different releases in one installation)",
+    if (info_status != 0 || !abi::handshakeValid(info) ||
+        info.id == nullptr || info.runtime_sha256 == nullptr) {
+        logBackendUnusable(
+            feature, "abi_mismatch",
+            "loader / backend ABI mismatch (a proxy and a backend from two different releases in one installation)",
             "use the proxy, backend and runtime from the same release");
         FreeLibrary(module);
         return false;
     }
-    if (info.runtime_sha256 == nullptr ||
-        runtime_sha != info.runtime_sha256 ||
+
+    state.backend = api;
+    state.backend_runtime_sha256 = info.runtime_sha256;
+    state.backend_loaded = true;
+    return true;
+}
+
+void logInstallFailure(std::string_view feature, std::string_view kind,
+                       std::string_view reason, std::string_view remedy) {
+    logBackendUnusable(feature, kind, reason, remedy);
+}
+
+bool installFgBackend(std::string_view runtime_sha,
+                      std::string_view runtime_path_utf8,
+                      HMODULE runtime_module) {
+    LoaderState& state = loaderState();
+    std::lock_guard<std::recursive_mutex> lock(state.backend_mutex);
+    if (state.fg_ready) return true;
+    if (state.fg_install_attempted) return false;
+    state.fg_install_attempted = true;
+    if (!ensureBackendLoaded("frame_generation")) return false;
+    Settings& settings = state.settings;
+    BackendApi& api = state.backend;
+
+    if (state.backend_runtime_sha256.empty() ||
+        runtime_sha != state.backend_runtime_sha256 ||
         runtime_sha != runtime::kDefaultRuntimeSha256) {
         std::string fields;
         appendField(fields, log::jsonStringField("kind", "runtime_mismatch"));
@@ -1316,15 +1475,42 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
         appendField(fields, log::jsonStringField("sha256", runtime_sha));
         appendField(fields, log::jsonStringField(
                                 "expected_runtime_sha256",
-                                info.runtime_sha256 ? info.runtime_sha256 : ""));
-        appendField(fields, log::jsonStringField("remedy",
-                                                 "replace dlssg_sm86\\runtime\\nvngx_dlssg.dll with the one from this release (the SHA-256 above)"));
+                                state.backend_runtime_sha256));
+        appendField(fields, log::jsonStringField(
+                                "remedy",
+                                "replace dlssg_sm86\\runtime\\nvngx_dlssg.dll with the one from this release (the SHA-256 above)"));
         logNow(log::Level::Error, "backend_unusable", fields);
         std::string install_fields;
         appendField(install_fields, log::jsonNumberField("status", -100));
+        appendField(install_fields, log::jsonStringField("feature", "frame_generation"));
         logNow(log::Level::Error, "backend_install", install_fields);
-        FreeLibrary(module);
         return false;
+    }
+
+    DlssgModTuningOptions tuning = buildTuning(settings);
+    if (api.configure_image_approx != nullptr) {
+        const auto approx = backendOptions::makeImageApproxOptions(
+            settings.optimized_tier, settings.image_approx_mask_set,
+            settings.image_approx_mask, settings.fg_mode_performance);
+        api.configure_image_approx(&approx);
+    }
+    if (api.configure_detail_restore != nullptr) {
+        const auto detail = backendOptions::makeDetailRestoreOptions(
+            settings.optimized_tier, settings.catmull_rom_warp);
+        api.configure_detail_restore(&detail);
+    }
+    if (settings.engine == limits::Engine::Xess) {
+        const auto xefg = backendOptions::makeXefgOptions(
+            ini::flowResolutionCode(settings.xefg_flow),
+            ini::useHudlessCode(settings.xefg_hudless),
+            settings.xefg_mode_performance);
+        int32_t cfg_status = -100;
+        try {
+            cfg_status = api.configure_xefg(&xefg);
+        } catch (...) {
+            cfg_status = -100;
+        }
+        (void)cfg_status;
     }
 
     DlssgModOptions options = abi::defaultOptions();
@@ -1332,12 +1518,7 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
     // backend hashes that module's image to identify the runtime build.
     options.module = runtime_module;
     options.route_flags = settings.route_flags | bridge::kFlagBase;
-    options.tuning.max_generated_frames = settings.max_generated_frames;
-    options.tuning.log_level = static_cast<uint32_t>(settings.log_config.level);
-    options.tuning.log_to_file = settings.log_config.file ? 1u : 0u;
-    options.tuning.evaluate_every = settings.evaluate_every;
-    options.tuning.marker_enabled = settings.marker_enabled ? 1u : 0u;
-    options.tuning.marker_scale = settings.marker_scale;
+    options.tuning = tuning;
     options.log_path =
         state.log_path_wide.empty() ? nullptr : state.log_path_wide.c_str();
 
@@ -1353,11 +1534,16 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
     api.get_info(&after);
     std::string install_fields;
     appendField(install_fields, log::jsonNumberField("status", status));
-    appendField(install_fields, log::jsonStringField("feature", feature));
+    appendField(install_fields, log::jsonStringField("feature", "frame_generation"));
     appendField(install_fields, log::jsonStringField("runtime_sha256", runtime_sha));
+    appendField(install_fields, log::jsonNumberField("route_flags", options.route_flags));
+    appendField(install_fields, log::jsonNumberField("optimized_tier", settings.optimized_tier));
+    appendField(install_fields, log::jsonBoolField("image_patches",
+        (options.route_flags & bridge::kFlagImagePatches) == 0 && settings.optimized_tier > 0));
+    appendField(install_fields, log::jsonBoolField("fg_performance_mode", settings.fg_mode_performance));
     if (after.kernel_pack_model != nullptr || after.kernel_pack_schema != nullptr ||
-        after.kernel_pack_manifest != nullptr || after.kernel_pack_outcome != 0 ||
-        after.kernel_pack_found != 0) {
+        after.kernel_pack_manifest != nullptr ||
+        after.kernel_pack_outcome != 0 || after.kernel_pack_found != 0) {
         std::string pack;
         appendField(pack, log::jsonBoolField("found", after.kernel_pack_found != 0));
         appendField(pack, log::jsonNumberField("outcome", after.kernel_pack_outcome));
@@ -1371,17 +1557,210 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
     logNow(log::Level::Info, "backend_install", install_fields);
 
     if (status != 0) {
-        logUnusable("install_failed", "DlssgMod_Install returned an error",
-                    "check the backend log records and that the kernel pack and runtime match this release");
-        FreeLibrary(module);
+        logInstallFailure("frame_generation", "install_failed",
+                          "DlssgMod_Install returned an error",
+                          "check the backend log records and that the kernel pack and runtime match this release");
         return false;
     }
-    state.backend = api;
-    state.backend_ready = true;
+    state.fg_ready = true;
     if (api.turing_host != nullptr && api.turing_host() != 0) {
         arch_spoof::releaseSpoofRecords();
     }
     return true;
+}
+
+std::wstring resolveKernelSetPath(std::string_view proxy_dir_utf8,
+                                  const std::string& configured,
+                                  const wchar_t* leaf_dll) {
+    std::string path = configured;
+    if (!runtimeRequest::isAbsolutePath(path)) {
+        path = runtimeRequest::resolveAgainst(proxy_dir_utf8, path);
+    }
+    std::wstring resolved = utf8ToWide(path);
+    const DWORD attrs = GetFileAttributesW(resolved.c_str());
+    if (attrs != INVALID_FILE_ATTRIBUTES &&
+        (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+        std::wstring child = resolved + L"\\" + leaf_dll;
+        if (GetFileAttributesW(child.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            return child;
+        }
+    }
+    return resolved;
+}
+
+bool installSrBackend(std::string_view runtime_sha,
+                      std::string_view runtime_path_utf8,
+                      const std::wstring& runtime_path_wide,
+                      HMODULE runtime_module) {
+    LoaderState& state = loaderState();
+    std::lock_guard<std::recursive_mutex> lock(state.backend_mutex);
+    if (state.sr_ready) return true;
+    if (state.sr_install_attempted) return false;
+    state.sr_install_attempted = true;
+    if (!ensureBackendLoaded("super_resolution")) return false;
+    Settings& settings = state.settings;
+    BackendApi& api = state.backend;
+
+    if (runtime_sha != runtime::kDlssSr310916.sha256) {
+        std::string fields;
+        appendField(fields, log::jsonStringField("kind", "runtime_mismatch"));
+        appendField(fields, log::jsonStringField("reason",
+            "the backend serves a different Super Resolution snippet"));
+        appendField(fields, log::jsonStringField("path", runtime_path_utf8));
+        appendField(fields, log::jsonStringField("sha256", runtime_sha));
+        appendField(fields, log::jsonStringField("expected_runtime_sha256",
+                                                 runtime::kDlssSr310916.sha256));
+        logNow(log::Level::Error, "backend_unusable", fields);
+        return false;
+    }
+
+    if (backendOptions::hasSrTierOverrides(settings.sr_options)) {
+        const auto tiers = backendOptions::makeSrTiersOptions(settings.sr_options);
+        int32_t tiers_status = -100;
+        try {
+            tiers_status = api.configure_sr_tiers(&tiers);
+        } catch (...) {
+            tiers_status = -100;
+        }
+        if (tiers_status != 0) {
+            logInstallFailure("super_resolution", "sr_tiers_configure_failed",
+                              "DlssgMod_ConfigureSrTiers returned an error",
+                              "check the SuperResolution Tier* keys and the kernel pack");
+            return false;
+        }
+    }
+    const std::wstring kernel_set_path = resolveKernelSetPath(
+        state.proxy_dir_utf8, settings.sr_kernel_set, L"sr_kernels.dll");
+    const auto sr_options = backendOptions::makeSrOptions(
+        settings.sr_options, kernel_set_path.c_str(), state.ini_path.c_str());
+    int32_t configure_status = -100;
+    try {
+        configure_status = api.configure_sr(&sr_options);
+    } catch (...) {
+        configure_status = -100;
+    }
+    if (configure_status != 0) {
+        logInstallFailure("super_resolution", "configure_failed",
+                          "DlssgMod_ConfigureSr returned an error",
+                          "check the [SuperResolution] keys and the kernel pack");
+        return false;
+    }
+
+    DlssgModTuningOptions tuning = buildTuning(settings);
+    const auto install = backendOptions::makeFeatureInstallOptions(
+        state.log_path_wide.empty() ? nullptr : state.log_path_wide.c_str(),
+        tuning, runtime_module, runtime_path_wide.c_str());
+    int32_t status = -100;
+    try {
+        status = api.install_sr(&install);
+    } catch (...) {
+        status = -100;
+    }
+    std::string install_fields;
+    appendField(install_fields, log::jsonNumberField("status", status));
+    appendField(install_fields, log::jsonStringField("feature", "super_resolution"));
+    appendField(install_fields, log::jsonStringField("runtime_sha256", runtime_sha));
+    appendField(install_fields, log::jsonNumberField("configure_status", configure_status));
+    appendField(install_fields, log::jsonStringField("mode",
+        std::string(sr::modeName(settings.sr_options.mode))));
+    logNow(log::Level::Info, "backend_install", install_fields);
+
+    if (status != 0) {
+        logInstallFailure("super_resolution", "install_failed",
+                          "DlssgMod_InstallSr returned an error",
+                          "check the backend log records and the SR kernel pack");
+        return false;
+    }
+    state.sr_ready = true;
+    return true;
+}
+
+bool installRrBackend(std::string_view runtime_sha,
+                      std::string_view runtime_path_utf8,
+                      const std::wstring& runtime_path_wide,
+                      HMODULE runtime_module) {
+    LoaderState& state = loaderState();
+    std::lock_guard<std::recursive_mutex> lock(state.backend_mutex);
+    if (state.rr_ready) return true;
+    if (state.rr_install_attempted) return false;
+    state.rr_install_attempted = true;
+    if (!ensureBackendLoaded("ray_reconstruction")) return false;
+    Settings& settings = state.settings;
+    BackendApi& api = state.backend;
+
+    if (runtime_sha != runtime::kDlssRr310900.sha256) {
+        std::string fields;
+        appendField(fields, log::jsonStringField("kind", "runtime_mismatch"));
+        appendField(fields, log::jsonStringField("reason",
+            "the backend serves a different Ray Reconstruction snippet"));
+        appendField(fields, log::jsonStringField("path", runtime_path_utf8));
+        appendField(fields, log::jsonStringField("sha256", runtime_sha));
+        appendField(fields, log::jsonStringField("expected_runtime_sha256",
+                                                 runtime::kDlssRr310900.sha256));
+        logNow(log::Level::Error, "backend_unusable", fields);
+        return false;
+    }
+
+    const std::wstring kernel_set_path = resolveKernelSetPath(
+        state.proxy_dir_utf8, settings.rr_kernel_set, L"rr_kernels.dll");
+    const auto rr_options = backendOptions::makeRrOptions(
+        settings.rr_options, state.ini_path.c_str(), kernel_set_path.c_str());
+    int32_t configure_status = -100;
+    try {
+        configure_status = api.configure_rr(&rr_options);
+    } catch (...) {
+        configure_status = -100;
+    }
+    if (configure_status != 0) {
+        logInstallFailure("ray_reconstruction", "configure_failed",
+                          "DlssgMod_ConfigureRr returned an error",
+                          "check the [RayReconstruction] keys and the kernel pack");
+        return false;
+    }
+
+    DlssgModTuningOptions tuning = buildTuning(settings);
+    const auto install = backendOptions::makeFeatureInstallOptions(
+        state.log_path_wide.empty() ? nullptr : state.log_path_wide.c_str(),
+        tuning, runtime_module, runtime_path_wide.c_str());
+    int32_t status = -100;
+    try {
+        status = api.install_rr(&install);
+    } catch (...) {
+        status = -100;
+    }
+    std::string install_fields;
+    appendField(install_fields, log::jsonNumberField("status", status));
+    appendField(install_fields, log::jsonStringField("feature", "ray_reconstruction"));
+    appendField(install_fields, log::jsonStringField("runtime_sha256", runtime_sha));
+    appendField(install_fields, log::jsonNumberField("configure_status", configure_status));
+    logNow(log::Level::Info, "backend_install", install_fields);
+
+    if (status != 0) {
+        logInstallFailure("ray_reconstruction", "install_failed",
+                          "DlssgMod_InstallRr returned an error",
+                          "check the backend log records and the RR kernel pack");
+        return false;
+    }
+    state.rr_ready = true;
+    return true;
+}
+
+bool installBackendFor(runtimeRequest::Kind kind, std::string_view runtime_sha,
+                       std::string_view runtime_path_utf8,
+                       const std::wstring& runtime_path_wide,
+                       HMODULE runtime_module) {
+    switch (kind) {
+        case runtimeRequest::Kind::FrameGeneration:
+            return installFgBackend(runtime_sha, runtime_path_utf8, runtime_module);
+        case runtimeRequest::Kind::SuperResolution:
+            return installSrBackend(runtime_sha, runtime_path_utf8,
+                                    runtime_path_wide, runtime_module);
+        case runtimeRequest::Kind::RayReconstruction:
+            return installRrBackend(runtime_sha, runtime_path_utf8,
+                                    runtime_path_wide, runtime_module);
+        default:
+            return false;
+    }
 }
 
 PrepareResult prepareLoadRequest(std::string_view requested, uint32_t flags) {
@@ -1454,6 +1833,11 @@ PrepareResult prepareLoadRequest(std::string_view requested, uint32_t flags) {
             const auto existing_hash =
                 proxy::hashFile(wideToUtf8(existing_path));
             if (existing_hash.ok && existing_hash.sha256 == expected_sha) {
+                if (!installBackendFor(cls.kind, expected_sha, resolved_utf8,
+                                       resolved_wide, existing)) {
+                    result.action = 2;
+                    return result;
+                }
                 std::string fields;
                 appendField(fields, log::jsonStringField("mode",
                                                          runtimeRequest::runtimeModeName(mode)));
@@ -1569,9 +1953,10 @@ PrepareResult prepareLoadRequest(std::string_view requested, uint32_t flags) {
                          : LoadLibraryExW(resolved_wide.c_str(), nullptr, 0);
     if (loaded == nullptr) {
         std::string fields;
-        appendField(fields, log::jsonStringField(
-                                "action",
-                                "frame_generation_not_enabled: the nvngx_dlssg.dll load is refused"));
+        std::string action =
+            std::string(decision.feature) + "_not_enabled: the " +
+            cls.leaf + " load is refused";
+        appendField(fields, log::jsonStringField("action", action));
         appendField(fields, log::jsonStringField("path", resolved_utf8));
         appendField(fields, log::jsonNumberField("load_error", GetLastError()));
         logNow(log::Level::Error, "runtime_selection_failed", fields);
@@ -1579,11 +1964,13 @@ PrepareResult prepareLoadRequest(std::string_view requested, uint32_t flags) {
         return result;
     }
 
-    if (!ensureBackend(decision.feature, expected_sha, resolved_utf8, loaded)) {
+    if (!installBackendFor(cls.kind, expected_sha, resolved_utf8,
+                           resolved_wide, loaded)) {
         std::string fields;
-        appendField(fields, log::jsonStringField(
-                                "action",
-                                "frame_generation_not_enabled: the nvngx_dlssg.dll load is refused"));
+        std::string action =
+            std::string(decision.feature) + "_not_enabled: the " +
+            cls.leaf + " load is refused";
+        appendField(fields, log::jsonStringField("action", action));
         appendField(fields, log::jsonStringField("path", resolved_utf8));
         logNow(log::Level::Error, "runtime_selection_failed", fields);
         FreeLibrary(loaded);

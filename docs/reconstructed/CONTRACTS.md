@@ -41,7 +41,49 @@ the native/Python tests.
   NGX model store except `models\sl_*`, and `.bin` modules outside
   `models\sl_*`. Early kernel32-only peek decides the process policy; parsed
   mismatch only logs `spoof_policy_mismatch`. Automatic records stay silent on
-  non-Turing hardware.
+  non-Turing hardware. The `nvapi_QueryInterface` hook is installed with
+  Detours on the resolved export function (no executable-padding trampoline),
+  and `NvAPI_GPU_GetArchInfo` is interface ID `0xD8265D24` (matching the
+  shipped `version.dll`).
+
+## Backend option routes
+
+- The compiled `sm86_backend.dll` consumes exact wire structs for its
+  optimized routes: `ImageApproxOptions` (24 B), `DetailRestoreOptions` (36 B),
+  `SrTiersOptions` (32 B), `SrOptions` (56 B, abi 2), `RrOptions` (48 B, abi 2),
+  `XefgOptions` (32 B, abi 1), and `FeatureInstallOptions` (80 B, abi 1).
+  Builders live in `src/proxy/backend_options.h` and are pinned by native tests.
+- FG route flags include optimized tier/image-patch/image-approx bits, fusion
+  mask, Catmull-Rom warp bit, and preset pins: A=`0x02000000` (bit 25),
+  B=`0x04000000` (bit 26), C=`0x06000000` (bits 25+26). The shipped factory-A
+  flags are `0x0200004c` (base + optimized + preset A).
+- Proxy passes SR `KernelSet`/tier overrides, RR `KernelSet`, XeSS flow/hudless/
+  mode options and the reused backend install options, then installs each
+  feature route only after the backend handshake/runtime SHA check succeeds.
+
+## NVAPI D3D12 CuModule bridge (Linux / vkd3d-proton)
+
+- Stock dxvk-nvapi does not implement NVIDIA's D3D12 CuModule interfaces, so
+  DLSS-G 310.9 falls back to `CreateCubinComputeShaderExV2` which fails under
+  vkd3d-proton with `0xBAD00002` / `vr -3`. The proxy intercepts the NVAPI
+  interface IDs `CreateCuModule` `0xAD1A677D`, `CreateCuFunction` `0xE2436E22`,
+  `LaunchCuKernelChain` `0x24973538`, `LaunchCuKernelChainEx` `0x846A9BF0`,
+  `DestroyCuModule` `0x41C65285`, `DestroyCuFunction` `0xDF295EA6` when
+  Wine/Proton is detected and the real function is null.
+- The bridge implements them over vkd3d-proton `ID3D12DeviceExt`
+  (`VK_NVX_binary_import` / `CreateCubinComputeShaderWithName`) and
+  `ID3D12GraphicsCommandListExt1::LaunchCubinShaderEx`. Null-pointer capability
+  probes return `NVAPI_INVALID_POINTER` (-14), matching the real driver and
+  keeping the runtime on the CuModule path.
+- Cubin fallback wrappers (`CreateCubinComputeShaderWithName`, `Ex`, `ExV2`,
+  `DestroyCubinComputeShader`) retarget CUDA fatbin PTX `.target sm_NN` and
+  substitute matching raw ELF cubin twins from loaded `nvngx_dlssg.dll` /
+  `nvngx_dlss.dll` for Turing/Ampere (override via
+  `DXVK_NVAPI_CUBIN_RETARGET_SM`).
+- Live 007 First Light test: bridge log `target_sm:86`, feature 11
+  `CreateFeature` `status:"0x1"` / `succeeded:true`, 65 CU functions with
+  status 0, 64 chain launches with status 0, evaluate
+  `failed_launches_total:0`.
 
 ## Kernel selection / routing
 

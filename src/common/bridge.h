@@ -14,8 +14,17 @@ inline constexpr uint32_t kFlagBase = 1u << 3;
 inline constexpr uint32_t kFlagKernelImagePtx = 1u << 4;
 inline constexpr uint32_t kFlagKernelImageCubin = 1u << 5;
 inline constexpr uint32_t kFlagOptimized = 1u << 6;
+inline constexpr uint32_t kFlagDisableFusionsShift = 8;
+inline constexpr uint32_t kFlagCatmullRomWarp = 1u << 14;
 
+// Set when image patches are disabled (Optimized=0 or explicit ImagePatches=0).
 inline constexpr uint32_t kFlagImagePatches = 1u << 18;
+
+// DLSSG Preset pin bits recovered from the shipped proxy: A=bit25, B=bit26,
+// C=bit25|bit26.
+inline constexpr uint32_t kFlagPresetA = 1u << 25;
+inline constexpr uint32_t kFlagPresetB = 1u << 26;
+inline constexpr uint32_t kFlagPresetC = kFlagPresetA | kFlagPresetB;
 inline constexpr uint32_t kFlagTargetSm75 = 1u << 21;
 inline constexpr uint32_t kFlagNoTuringHost = 1u << 22;
 inline constexpr uint32_t kFlagPinTarget = 1u << 23;

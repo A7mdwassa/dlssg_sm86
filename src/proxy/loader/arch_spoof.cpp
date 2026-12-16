@@ -8,7 +8,9 @@
 #include <vector>
 
 #include "common/device_sm.h"
+#include "proxy/loader/detours_api.h"
 #include "proxy/loader/log.h"
+#include "proxy/loader/nvapi_cu_bridge.h"
 
 namespace dlssg::proxy::arch_spoof {
 
@@ -137,9 +139,10 @@ using NvapiQueryInterfaceFn = void* (*)(uint32_t);
 using NvapiGpuGetArchInfoFn = int (*)(void*, void*);
 
 // NvAPI_GPU_GetArchInfo interface id (NVAPI fixed interface GUID).
-constexpr uint32_t kNvapiGpuGetArchInfoId = 0xA4B3B8F6u;
+// Verified against the shipped version.dll (cmp ebx, 0xd8265d24).
+constexpr uint32_t kNvapiGpuGetArchInfoId =
+    kNvapiGpuGetArchInfoInterfaceId;
 constexpr char kNvapiExportName[] = "nvapi_QueryInterface";
-constexpr size_t kTrampolineSize = 14;
 
 struct NvapiArchInfo {
     uint32_t version;
@@ -211,89 +214,28 @@ std::string modulePathForAddress(void* address, HMODULE* module_out = nullptr) {
     return wideToUtf8(path);
 }
 
-uint8_t* findExecutablePadding(uint8_t* base, IMAGE_NT_HEADERS* nt,
-                               size_t length) {
-    IMAGE_SECTION_HEADER* section =
-        reinterpret_cast<IMAGE_SECTION_HEADER*>(
-            reinterpret_cast<uint8_t*>(&nt->OptionalHeader) +
-            nt->FileHeader.SizeOfOptionalHeader);
-    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; ++i) {
-        if ((section[i].Characteristics & IMAGE_SCN_MEM_EXECUTE) == 0) continue;
-        uint8_t* start = base + section[i].VirtualAddress;
-        size_t size = section[i].Misc.VirtualSize;
-        if (size == 0) size = section[i].SizeOfRawData;
-        size_t run = 0;
-        for (size_t index = size; index > 0; --index) {
-            const uint8_t byte = start[index - 1];
-            if (byte == 0x00 || byte == 0xcc) {
-                ++run;
-                if (run == length) return start + (index - 1);
-            } else {
-                run = 0;
-            }
-        }
-    }
-    return nullptr;
-}
-
 void* hookNvapiQueryInterface(uint32_t id);
 
 bool installExportRedirect(HMODULE nvapi, NvapiQueryInterfaceFn* original_out) {
     if (nvapi == nullptr) return false;
-    uint8_t* base = reinterpret_cast<uint8_t*>(nvapi);
-    auto* dos = reinterpret_cast<IMAGE_DOS_HEADER*>(base);
-    if (dos->e_magic != IMAGE_DOS_SIGNATURE) return false;
-    auto* nt = reinterpret_cast<IMAGE_NT_HEADERS*>(base + dos->e_lfanew);
-    if (nt->Signature != IMAGE_NT_SIGNATURE) return false;
-    const IMAGE_DATA_DIRECTORY& export_directory =
-        nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
-    if (export_directory.VirtualAddress == 0 || export_directory.Size == 0) {
+    auto target = reinterpret_cast<NvapiQueryInterfaceFn>(
+        GetProcAddress(nvapi, kNvapiExportName));
+    if (target == nullptr) return false;
+    NvapiQueryInterfaceFn trampoline = target;
+    // Detours patches the function prologue directly, so hooking does not
+    // depend on executable padding in nvapi64.dll (dxvk-nvapi has none) or
+    // on writing an absolute pointer into the PE's 32-bit export RVA table.
+    if (DetourTransactionBegin() != 0) return false;
+    DetourUpdateThread(GetCurrentThread());
+    const long attach_status =
+        DetourAttach(reinterpret_cast<void**>(&trampoline),
+                     reinterpret_cast<void*>(&hookNvapiQueryInterface));
+    if (attach_status != 0) {
+        DetourTransactionAbort();
         return false;
     }
-    auto* exports = reinterpret_cast<IMAGE_EXPORT_DIRECTORY*>(
-        base + export_directory.VirtualAddress);
-    auto* function_table = reinterpret_cast<DWORD*>(
-        base + exports->AddressOfFunctions);
-    auto* name_table =
-        reinterpret_cast<DWORD*>(base + exports->AddressOfNames);
-    auto* ordinal_table =
-        reinterpret_cast<WORD*>(base + exports->AddressOfNameOrdinals);
-
-    bool found = false;
-    uint32_t function_index = 0;
-    for (DWORD i = 0; i < exports->NumberOfNames; ++i) {
-        const char* name = reinterpret_cast<const char*>(base + name_table[i]);
-        if (std::strcmp(name, kNvapiExportName) == 0) {
-            const WORD index = ordinal_table[i];
-            if (index >= exports->NumberOfFunctions) return false;
-            function_index = index;
-            found = true;
-            break;
-        }
-    }
-    if (!found) return false;
-
-    uint8_t** entry = reinterpret_cast<uint8_t**>(
-        &function_table[function_index]);
-    uint8_t* target = *entry;
-    uint8_t* trampoline = findExecutablePadding(base, nt, kTrampolineSize);
-    if (trampoline == nullptr) return false;
-
-    DWORD old_protect = 0;
-    if (!VirtualProtect(trampoline, kTrampolineSize,
-                        PAGE_EXECUTE_READWRITE, &old_protect)) {
-        return false;
-    }
-    uint8_t code[kTrampolineSize] = {0xff, 0x25, 0x00, 0x00, 0x00, 0x00};
-    const uintptr_t hook_address =
-        reinterpret_cast<uintptr_t>(&hookNvapiQueryInterface);
-    std::memcpy(code + 6, &hook_address, sizeof(hook_address));
-    std::memcpy(trampoline, code, kTrampolineSize);
-    DWORD ignored = 0;
-    VirtualProtect(trampoline, kTrampolineSize, old_protect, &ignored);
-    FlushInstructionCache(GetCurrentProcess(), trampoline, kTrampolineSize);
-    *original_out = reinterpret_cast<NvapiQueryInterfaceFn>(target);
-    *entry = trampoline;
+    if (DetourTransactionCommit() != 0) return false;
+    *original_out = trampoline;
     return true;
 }
 
@@ -313,6 +255,7 @@ int hookedNvapiGpuGetArchInfo(void* gpu, void* info_pointer) {
 
     auto* info = reinterpret_cast<NvapiArchInfo*>(info_pointer);
     const uint32_t real_arch = info->architecture;
+    nvapi_bridge::observeRealArch(real_arch);
 
     void* caller = nullptr;
     RtlCaptureStackBackTrace(0, 1, &caller, nullptr);
@@ -395,6 +338,9 @@ void* hookNvapiQueryInterface(uint32_t id) {
         std::lock_guard<std::mutex> lock(s.mutex);
         s.original_get_arch = reinterpret_cast<NvapiGpuGetArchInfoFn>(function);
         return reinterpret_cast<void*>(&hookedNvapiGpuGetArchInfo);
+    }
+    if (void* bridged = nvapi_bridge::resolveInterface(id, function)) {
+        return bridged;
     }
     return function;
 }

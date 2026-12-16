@@ -411,7 +411,7 @@ inline constexpr uint32_t flowResolutionCode(FlowResolution value) noexcept {
         case FlowResolution::Coarse: return 0x410;
         case FlowResolution::Middle: return 0x408;
         case FlowResolution::Fine: return 0x208;
-        case FlowResolution::CoarseAt4K: return 0;
+        case FlowResolution::CoarseAt4K: return 0x1410;
     }
     return 0x408;
 }
@@ -436,6 +436,27 @@ inline std::optional<UseHudless> parseUseHudless(std::string_view raw) {
     if (value == "auto") return UseHudless::Auto;
     if (value == "0") return UseHudless::Off;
     if (value == "1") return UseHudless::Strict;
+    return std::nullopt;
+}
+
+inline constexpr uint32_t useHudlessCode(UseHudless value) noexcept {
+    switch (value) {
+        case UseHudless::Off: return 0;
+        case UseHudless::Strict: return 1;
+        case UseHudless::Auto: return 2;
+    }
+    return 2;
+}
+
+enum class PerformanceMode : uint8_t {
+    Quality = 0,
+    Performance = 1,
+};
+
+inline std::optional<PerformanceMode> parsePerformanceMode(std::string_view raw) {
+    const std::string value = lowerAscii(trimAscii(raw));
+    if (value == "quality") return PerformanceMode::Quality;
+    if (value == "performance") return PerformanceMode::Performance;
     return std::nullopt;
 }
 

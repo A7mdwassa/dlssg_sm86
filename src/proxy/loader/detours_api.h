@@ -11,5 +11,6 @@ long DetourUpdateThread(void* thread);
 long DetourAttach(void** pointer_to_pointer, void* detour);
 long DetourDetach(void** pointer_to_pointer, void* detour);
 long DetourTransactionCommit(void);
+long DetourTransactionAbort(void);
 }
 #endif

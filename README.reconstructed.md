@@ -19,7 +19,7 @@ read-only reference (`DLSSG_RELEASE_ROOT`, default repository root).
 | Path | Contents |
 |---|---|
 | `src/common/` | Loader/backend ABI (`mod_api.h`), bridge flags, kernel selection, SR/RR options, gates, spoof policy, runtime/plugin identities |
-| `src/proxy/` | Shared proxy loader, strict INI parser/engines, runtime request logic, SHA-256, architecture spoof, generated forwarder tables for 6 proxy names |
+| `src/proxy/` | Shared proxy loader, strict INI parser/engines, runtime request logic, SHA-256, architecture spoof, NVAPI D3D12 CuModule/PTX bridge (`loader/nvapi_cu_bridge*`), backend wire-option builders (`backend_options.h`), generated forwarder tables for 6 proxy names |
 | `src/backend/ngx/` | NGX parameter store, requirement bridge, portable `fg_gate` observer/refusal state machine |
 | `src/backend/fg/` | Variant registry with handle-recycling guards, JIT cache, adapter choice, kernel identity |
 | `src/backend/runtimes/310_9_x/` | Byte-exact 216-byte runtime profiles, install decision matrix, backend exports |
@@ -57,13 +57,16 @@ backend and proxy DLLs. `verify_fidelity.py` checks export surfaces, zero
 ordinal imports in built/shipped backend, generated metadata hashes, event
 catalog coverage, factory INI equality, and absence of tracked binaries.
 
-See `docs/reconstructed/FIDELITY.md` for the latest static report and
-`docs/reconstructed/PORTABILITY.md` for what remains unverified (GPU/NVAPI/D3D12
-runtime execution).
+See `docs/reconstructed/FIDELITY.md` for the latest static report,
+`docs/reconstructed/PORTABILITY.md` for live 007 First Light verification
+evidence and residual gaps, and `docs/reconstructed/EVIDENCE.md` for the
+CuModule bridge / backend-route root-cause notes.
 
 ## License
 
 The reconstructed source follows the release's MIT license (`LICENSE.md`).
-Vendored Microsoft Detours is MIT (`third_party/Detours/LICENSE.md`). Bundled
-NVIDIA/Intel binaries and kernel payloads remain under their respective terms
+Vendored Microsoft Detours is MIT (`third_party/Detours/LICENSE.md`). The
+CuModule policy/PTX-retarget helpers are adapted from OptiScaler PR #45 /
+dlssg-open (MIT, `third_party/dlssg-open/LICENSE.md`). Bundled NVIDIA/Intel
+binaries and kernel payloads remain under their respective terms
 (`THIRD_PARTY_NOTICES.txt`) and are not part of this source tree.
