@@ -1,0 +1,32 @@
+{
+ "device_sms": [
+  75,
+  86
+ ],
+ "files": [
+  {
+   "path": "set_sm_86/set.json",
+   "resource": 1
+  }
+ ],
+ "id": "sr-kernels fixture",
+ "index": {
+  "bytes": 1135,
+  "sha256": "f51f969e5e43b0736d6332dcd17f04889e2a30590913ba206566f7c25e5c38f8"
+ },
+ "resources": [
+  {
+   "bytes": 483,
+   "encoding": "raw",
+   "id": 1,
+   "sha256": "01db1c14433d793daf1d12b1c085e9d16f44d849dff283405a33573ea8e5ec21"
+  }
+ ],
+ "runtime_sha256": "858ccff96360c3098db9264cd6f13d04a027e09b6ce7ad5bbc297570e824b4f2",
+ "runtime_version": "310_9_16",
+ "schema": 2,
+ "sets": [
+  "set_sm_86"
+ ],
+ "tool": "dlssg sr kernel pack"
+}

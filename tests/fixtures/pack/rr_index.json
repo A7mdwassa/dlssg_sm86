@@ -1,0 +1,37 @@
+{
+ "gate_summary": {
+  "schema": 1,
+  "sets": [
+   {
+    "allowed_device_sm": [
+     86
+    ],
+    "directory": "set_sm_86",
+    "family": "rr2",
+    "feature_id": 13,
+    "id": "int8_rr2_set_sm_86",
+    "native_launches": [
+     0
+    ],
+    "network": "rr2",
+    "presets": {
+     "M": {
+      "native_launches": [
+       0
+      ],
+      "widths_declared": true
+     }
+    },
+    "runtime_sha256": "8be37e0da7a04852a84e45315f7d231ca59a3c3c71f6b4ea9680e883966b3cbf"
+   }
+  ]
+ },
+ "note": "fixture",
+ "runtime_sha256": "8be37e0da7a04852a84e45315f7d231ca59a3c3c71f6b4ea9680e883966b3cbf",
+ "runtime_version": "310.9.0.0",
+ "schema": 1,
+ "sets": [
+  "set_sm_86"
+ ],
+ "tool": "dlss sm86 kernel set pack"
+}

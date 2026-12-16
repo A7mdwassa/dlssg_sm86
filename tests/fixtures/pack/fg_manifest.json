@@ -1,0 +1,170 @@
+{
+ "approx": {
+  "default_mask": 1,
+  "known_mask": 1,
+  "rows": [
+   {
+    "block_x": 256,
+    "entry": "Kernel_B",
+    "images": {
+     "75": {
+      "cubin": 3,
+      "ptx": 4
+     },
+     "86": {
+      "cubin": 1,
+      "ptx": 2
+     }
+    },
+    "in_default_mask": true,
+    "label": "A1",
+    "mask_bit": 1,
+    "param_bytes": 88,
+    "slot": 0,
+    "source": "2222222222222222222222222222222222222222222222222222222222222222"
+   }
+  ],
+  "slots": 2
+ },
+ "detail_restore": {
+  "alpha_milli": 0,
+  "gate_milli": 0,
+  "rows": [],
+  "slots": 0,
+  "weight_probe_slot": 0
+ },
+ "fusion_abi": 1,
+ "id": "fg-kernels fixture",
+ "images": [
+  {
+   "bytes": 7,
+   "id": 1,
+   "kind": "cubin",
+   "sha256": "0cf457e24a479f02fd4d34540389f720f0807dcff92a7562108165b2637ea82f",
+   "sm": 86
+  },
+  {
+   "bytes": 7,
+   "id": 2,
+   "kind": "ptx",
+   "sha256": "5a0717cb6596468ea1dffa86011f9b0f497348d80421835b51799f9aeb455642",
+   "sm": 86
+  },
+  {
+   "bytes": 7,
+   "id": 3,
+   "kind": "cubin",
+   "sha256": "d9f313aef2d97e58def0511fdc17512d53e6b30d578860ae04b5288c6a239010",
+   "sm": 75
+  },
+  {
+   "bytes": 7,
+   "id": 4,
+   "kind": "ptx",
+   "sha256": "cd9642ec4090bd48559965f15bacc913b5420818d39d0cc7e1b59f4a9257c920",
+   "sm": 75
+  }
+ ],
+ "kernels": [
+  {
+   "blob_bytes": 100,
+   "blob_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+   "entries": [
+    "Kernel_A"
+   ],
+   "images": {
+    "75": {
+     "cubin": 3,
+     "ptx": 4
+    },
+    "86": {
+     "cubin": 1,
+     "ptx": 2
+    }
+   },
+   "roles": [
+    "upscale"
+   ]
+  },
+  {
+   "blob_bytes": 200,
+   "blob_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+   "entries": [
+    "Kernel_B"
+   ],
+   "images": {
+    "75": {
+     "cubin": 3,
+     "ptx": 4
+    },
+    "86": {
+     "cubin": 1,
+     "ptx": 2
+    }
+   },
+   "roles": []
+  }
+ ],
+ "model": "310.9.16",
+ "patches": [
+  {
+   "block_x": 256,
+   "entry": "Kernel_B",
+   "images": {
+    "75": {
+     "cubin": 3,
+     "ptx": 4
+    },
+    "86": {
+     "cubin": 1,
+     "ptx": 2
+    }
+   },
+   "kind": 20,
+   "label": "P1",
+   "param_bytes": 72,
+   "source": "2222222222222222222222222222222222222222222222222222222222222222"
+  }
+ ],
+ "runtimes": [
+  {
+   "sha256": "cadee1aa6db3907babdc3285da2aebc4553d92b89c38ba3eae8abd8bba1bea72",
+   "version": "310.9.16.0"
+  }
+ ],
+ "schema": 1,
+ "targets": [
+  86,
+  75
+ ],
+ "tool": "dlssg fg kernel pack",
+ "variants": [
+  {
+   "block_x": 128,
+   "cout": 32,
+   "cpb": 32,
+   "entry": "k_conv",
+   "extra": 0,
+   "h_offset": 20,
+   "images": {
+    "75": {
+     "cubin": 3,
+     "ptx": 4
+    },
+    "86": {
+     "cubin": 1,
+     "ptx": 2
+    }
+   },
+   "kind": 1,
+   "label": "v0",
+   "param_bytes": 48,
+   "source": "1111111111111111111111111111111111111111111111111111111111111111",
+   "tile": [
+    16,
+    4
+   ],
+   "w_offset": 16
+  }
+ ]
+}

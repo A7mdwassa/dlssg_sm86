@@ -1,0 +1,31 @@
+{
+ "allowed_device_sm": [
+  86
+ ],
+ "family": "rr2",
+ "feature_id": 13,
+ "id": "int8_rr2_set_sm_86",
+ "native_launches": [
+  0
+ ],
+ "network": "rr2",
+ "network_launches": 12,
+ "presets": {
+  "M": {
+   "auxiliary": [
+    "post_kernel"
+   ],
+   "folded": true,
+   "images": "images/M",
+   "kernels": "kernels/M",
+   "native_launches": [
+    0
+   ],
+   "preset_id": 13
+  }
+ },
+ "runtime_sha256": "8be37e0da7a04852a84e45315f7d231ca59a3c3c71f6b4ea9680e883966b3cbf",
+ "runtime_version": "310.9.0.0",
+ "schema": 1,
+ "tool": "dlss sm86 kernel set"
+}

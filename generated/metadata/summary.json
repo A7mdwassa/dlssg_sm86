@@ -1,0 +1,133 @@
+{
+ "generator": "scripts/extract_release_metadata.py",
+ "metadata_files": {
+  "fg_catalog.json": {
+   "bytes": 90203,
+   "sha256": "87d88822d2b4914514484edd9287b4b03951fef72b123135bb53b541beb64069"
+  },
+  "fg_manifest.json": {
+   "bytes": 113773,
+   "sha256": "6b5f8060abe1e08dcda9b9c9c183c942d8daa3cbf575462bf83b275cb488d21e"
+  },
+  "rr_catalog.json": {
+   "bytes": 39251,
+   "sha256": "da2d33278f7e9bf21e17cf19fb545296575cb8bd295a401b2554e5823c9ce510"
+  },
+  "rr_index.json": {
+   "bytes": 2285,
+   "sha256": "832de4e3c6d462cae8a6f4c381c13e354542431a7d67d56c5993faea18811bee"
+  },
+  "rr_manifest.json": {
+   "bytes": 61984,
+   "sha256": "20c2a895e3ee6a0a90b1b71dcdb6f171152f3ef4c7ec1355a1a93f06b351f054"
+  },
+  "sr_catalog.json": {
+   "bytes": 177613,
+   "sha256": "4f128aa3fb329c6dbe9d8e1edde8dc593131c82bf88a20b03f320542830e94ac"
+  },
+  "sr_index.json": {
+   "bytes": 4724,
+   "sha256": "9d5ec18cf903119d09701bf4ff93c1e49b69e02bde622d60b2ec8714ad6551bb"
+  },
+  "sr_manifest.json": {
+   "bytes": 248391,
+   "sha256": "9ef7832810030b42e8eec12d02a4fd2ffdf1b4f2673a913ae4403cc47ba995a3"
+  },
+  "xefg_catalog.json": {
+   "bytes": 114057,
+   "sha256": "ab822f8fcb382ed18dfc6f56c9e9d5488ca4cd0eecfb11f0db7b694cb165b9d0"
+  },
+  "xefg_manifest.json": {
+   "bytes": 56894,
+   "sha256": "745cfa2a3341e8c09fc36ecc46d53d6dde95efb9fb7596db59a0348e3e32cce4"
+  },
+  "xefg_manifest15.json": {
+   "bytes": 36067,
+   "sha256": "c32d7edccb195778aba83f9978aca9ea520887c262bded8ed762430f3423a34c"
+  },
+  "xefg_manifest_perf.json": {
+   "bytes": 8600,
+   "sha256": "0813abadbfd6136252c1a17f76fd99c2f78d1a623fee539cbf933c487690af21"
+  }
+ },
+ "packs": {
+  "fg": {
+   "approx_rows": 3,
+   "catalog_bytes": 90203,
+   "detail_rows": 0,
+   "images": 460,
+   "kernels": 71,
+   "manifest_resource_bytes": 113773,
+   "manifest_resource_sha256": "327a4619aefbe7f3e061f2b84d6662058d95c1e4780591b9866c96f9e1877bee",
+   "patches": 7,
+   "referenced_resources": 460,
+   "resources": 567,
+   "variants": 34
+  },
+  "rr": {
+   "files": 284,
+   "index_bytes": 2285,
+   "index_resource_sha256": "ff6040bcee09fbdd792f4a57b0ccab410f1b073d07a60b422ab0994889004eee",
+   "manifest_bytes": 61984,
+   "manifest_resource_sha256": "9bfb9581618cfea918fa57876549a55a69b9bc378f7d10c4ae7226deb90a3753",
+   "resources": 139,
+   "sets": 4
+  },
+  "sr": {
+   "files": 864,
+   "index_bytes": 4724,
+   "index_resource_sha256": "0f48c50722b13be42a0835bd90c30bcb5ec31fd41009e9056e63b55ae090fece",
+   "manifest_bytes": 248391,
+   "manifest_resource_sha256": "bd1130a9c94086452d2e362d0932d5c627a9fce5455166e1cd960b5f780cefa4",
+   "resources": 636,
+   "sets": 8
+  },
+  "xefg": {
+   "manifest15_bytes": 6419256,
+   "manifest15_files": 230,
+   "manifest18_bytes": 10207136,
+   "manifest18_files": 361,
+   "manifest_perf_bytes": 8122336,
+   "manifest_perf_files": 54,
+   "manifests": {
+    "MANIFEST": {
+     "bytes": 51490,
+     "sha256": "91dba35ba42972200b5f9585266ac1118b193a0c55b1f5ab8396a1181f21cda2"
+    },
+    "MANIFEST15": {
+     "bytes": 32628,
+     "sha256": "2d2360a3f7e3504041c15cd66ef50210bc7815d211232d301bd14296b909282f"
+    },
+    "MANIFEST_PERF": {
+     "bytes": 7798,
+     "sha256": "f893ff9b31c58ca1e3335ac3d34219a94479abb9eacf77faa5eb209615da8337"
+    }
+   },
+   "named_resources": 627,
+   "referenced_resources": 624
+  }
+ },
+ "release_packs": {
+  "fg_kernels.dll": {
+   "bytes": 19995936,
+   "path": "dlssg_sm86/kernels/fg_kernels.dll",
+   "sha256": "1b98a185873edefbfac0fbc2874b1da85289b84c963d340f87c7cc5e7eaff7b3"
+  },
+  "rr_kernels.dll": {
+   "bytes": 7882528,
+   "path": "dlssg_sm86/rr/rr_kernels.dll",
+   "sha256": "66450c1e516c8341323adb95eb4b872b8165ee6bec0edc0c7919368c94d4cc7a"
+  },
+  "sr_kernels.dll": {
+   "bytes": 24449824,
+   "path": "dlssg_sm86/sr/sr_kernels.dll",
+   "sha256": "da77fb2ee39137145545511b68a179c85942b32615ddc615dcc4807a9c48801c"
+  },
+  "xefg_kernels.dll": {
+   "bytes": 24363296,
+   "path": "dlssg_sm86/xefg/xefg_kernels.dll",
+   "sha256": "00bf4d9a07ba9e855c9af2cdf76037c55ed14ab42a19e7f78917413ca846e73f"
+  }
+ },
+ "schema": 1
+}

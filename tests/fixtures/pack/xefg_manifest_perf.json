@@ -1,0 +1,20 @@
+{
+ "bytes": 42,
+ "entries": [
+  {
+   "bytes": 19,
+   "kind": "cuda",
+   "name": "flow1_sp24_86",
+   "sha256": "6638f76c14e40db5a3fcb589e0d6b7d6b5392e8dc4936867ae5dd89fc38a0fe6"
+  },
+  {
+   "bytes": 23,
+   "kind": "weight",
+   "name": "perf_w18_sp24_bin",
+   "sha256": "fc8e7b9420e92f41d68905c73a47bb1847cc07eda1c5cb116f16abd40a856209"
+  }
+ ],
+ "files": 2,
+ "schema": 1,
+ "tool": "dlssg xefg perf pack"
+}

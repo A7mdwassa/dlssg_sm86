@@ -1,0 +1,35 @@
+{
+ "gate_summary": {
+  "schema": 1,
+  "sets": [
+   {
+    "allowed_device_sm": [
+     86
+    ],
+    "directory": "set_sm_86",
+    "family": "mvlo_hdr",
+    "feature_id": 1,
+    "id": "int8_mvlo_hdr_set_sm_86",
+    "native_launches": [],
+    "network": "lm",
+    "presets": {
+     "M": {
+      "native_launches": [
+       0
+      ],
+      "widths_declared": true
+     }
+    },
+    "runtime_sha256": "858ccff96360c3098db9264cd6f13d04a027e09b6ce7ad5bbc297570e824b4f2"
+   }
+  ]
+ },
+ "note": "fixture",
+ "runtime_sha256": "858ccff96360c3098db9264cd6f13d04a027e09b6ce7ad5bbc297570e824b4f2",
+ "runtime_version": "310_9_16",
+ "schema": 1,
+ "sets": [
+  "set_sm_86"
+ ],
+ "tool": "dlss sm86 kernel set pack"
+}

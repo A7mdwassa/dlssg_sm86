@@ -1,0 +1,332 @@
+{
+ "bytes": 8122336,
+ "entries": [
+  {
+   "bytes": 1531904,
+   "kind": "weight",
+   "name": "perf_w18_sp24_bin",
+   "sha256": "cb73922587e6aeb863820f026be1f694e0ca3f709fe6209d809d2e4ba9deaa78"
+  },
+  {
+   "bytes": 2175232,
+   "kind": "weight",
+   "name": "perf_w18_d75_bin",
+   "sha256": "6bcf6f3e10184129bc60ea5e13be7c6715599816ccb3382f33678a35b209bc15"
+  },
+  {
+   "bytes": 1531904,
+   "kind": "weight",
+   "name": "perf_w15_sp24_bin",
+   "sha256": "d6da21d6fd60ffb4f55413c2d4068585cb92418d60d481711119761bae9a3bed"
+  },
+  {
+   "bytes": 2175232,
+   "kind": "weight",
+   "name": "perf_w15_d75_bin",
+   "sha256": "45a552b9a826aca5104ccc45b0adaa9b5127358b754f0cb0938d99d87a49519c"
+  },
+  {
+   "bytes": 14440,
+   "kind": "cuda",
+   "name": "flow1_sp24_86",
+   "sha256": "5f40d05af9465107961f64d11df2eb0ead2d406632636c1aad359889eedbf728"
+  },
+  {
+   "bytes": 6680,
+   "kind": "cuda",
+   "name": "flow1_sp24_bw",
+   "sha256": "82f459c26c46008d9a6d625c9b1d3f9c742fcf0dc279f269b832aeefef05b076"
+  },
+  {
+   "bytes": 9688,
+   "kind": "cuda",
+   "name": "flow2_sp24_86",
+   "sha256": "0aa7f85723453ed53521e772c7985c3b22b8558f5708fb69d22f0a33265da575"
+  },
+  {
+   "bytes": 4472,
+   "kind": "cuda",
+   "name": "flow2_sp24_bw",
+   "sha256": "74168e8231686316818c0733b06f7c7fc2eb73aa75315d6a5f2d39c23a500800"
+  },
+  {
+   "bytes": 11248,
+   "kind": "cuda",
+   "name": "e2_sp24_86",
+   "sha256": "31cfb90d8dd2f76d9c38fb1f528257864c6058b607dcd755f94a2d7f1f33c711"
+  },
+  {
+   "bytes": 5784,
+   "kind": "cuda",
+   "name": "e2_sp24_bw",
+   "sha256": "0aa1a63843466637cbcbd57b84d01e417839cd4043b4892cf8dc6848a8078706"
+  },
+  {
+   "bytes": 12368,
+   "kind": "cuda",
+   "name": "e3_sp24_128_86",
+   "sha256": "bc444e26fdb19c0e79a997eb32ed8fefa88f018203a386fe16b738194dbd4246"
+  },
+  {
+   "bytes": 6528,
+   "kind": "cuda",
+   "name": "e3_sp24_128_bw",
+   "sha256": "445c865e7135d8b8f8d2bb676201723d32f40fed37d379c6c1965b3caf9ee5e9"
+  },
+  {
+   "bytes": 18360,
+   "kind": "cuda",
+   "name": "cf3_sp24_86",
+   "sha256": "e523196445e8441d3fa61e79e9a68bd42218bcba14959f2bb11996f1c6c4274a"
+  },
+  {
+   "bytes": 9776,
+   "kind": "cuda",
+   "name": "cf3_sp24_bw",
+   "sha256": "84cf711f721523cbd4684e2b8f6c523a6b2c2461186091854af7242458f3f244"
+  },
+  {
+   "bytes": 19400,
+   "kind": "cuda",
+   "name": "u2_sp24_64_86",
+   "sha256": "fcff8ead1dfb6df4967101b51c9033ec4024d269107414f42c3a87a226f2e989"
+  },
+  {
+   "bytes": 10000,
+   "kind": "cuda",
+   "name": "u2_sp24_64_bw",
+   "sha256": "32dbdde55338d9183e68ea9a83b50fdbccf5be1b51101cb51a1da8bb223c241a"
+  },
+  {
+   "bytes": 15904,
+   "kind": "cuda",
+   "name": "cf2_sp24_86",
+   "sha256": "b881c6473ddc2e86b267a18f0d68ace21215426ad0d2b9106a44729b4828b781"
+  },
+  {
+   "bytes": 8312,
+   "kind": "cuda",
+   "name": "cf2_sp24_bw",
+   "sha256": "61c9b38be9ee04bf7f5b5ac53728ab3758863e7cc89b89e213d02f6e5d107466"
+  },
+  {
+   "bytes": 18608,
+   "kind": "cuda",
+   "name": "u1_sp24_32_86",
+   "sha256": "ec283ed3f32941e711fe60a923190a2ac5ae2c53801e6fd7d5f85261c5fc0e79"
+  },
+  {
+   "bytes": 9360,
+   "kind": "cuda",
+   "name": "u1_sp24_32_bw",
+   "sha256": "21a763663cc025c29bd0a9446717cc9ea99d7a1e970b4b76febc371a610e7df8"
+  },
+  {
+   "bytes": 14768,
+   "kind": "cuda",
+   "name": "cf1_sp24_86",
+   "sha256": "ae1a0688bed793d7cc815eb36e30618422d2994b1a1f94c748a66ee31ef735f2"
+  },
+  {
+   "bytes": 7632,
+   "kind": "cuda",
+   "name": "cf1_sp24_bw",
+   "sha256": "014635c074d8dc5c4ab92e0c60b3f3839a7ff37f5a3eeab5e60af43a50cf5b7d"
+  },
+  {
+   "bytes": 7264,
+   "kind": "cuda",
+   "name": "splat_perf_inv_86",
+   "sha256": "bbf79298604223663ff6fda35f83a01157e87e0cd56e141c0756cb3e8fd76e6d"
+  },
+  {
+   "bytes": 3024,
+   "kind": "cuda",
+   "name": "splat_perf_inv_bw",
+   "sha256": "e6b8af1c3c3be5803a4467fb6e0903ab2e451f008b461f6b9fbac2165c22d6a5"
+  },
+  {
+   "bytes": 7464,
+   "kind": "cuda",
+   "name": "splat_perf_inv_75",
+   "sha256": "059d92dceab13f8ef08ae2471ef812a3188ae7fd3e19ecfe57f2705d55bf6367"
+  },
+  {
+   "bytes": 3024,
+   "kind": "cuda",
+   "name": "splat_perf_inv_ptx",
+   "sha256": "af83f975691d899920fa4de72089541402badbdf6b7175b0f8bf2eae776fc297"
+  },
+  {
+   "bytes": 7240,
+   "kind": "cuda",
+   "name": "splat_perf_nrm_86",
+   "sha256": "347a62ef4c7999bc2ba8b6f233682cdd023b9d04df5fc88e86c4f00f7b2fcd86"
+  },
+  {
+   "bytes": 3008,
+   "kind": "cuda",
+   "name": "splat_perf_nrm_bw",
+   "sha256": "0d186e8c6f533f9661e83745d4e744e1d39ec9005c60b0302094994e0e72b80f"
+  },
+  {
+   "bytes": 7432,
+   "kind": "cuda",
+   "name": "splat_perf_nrm_75",
+   "sha256": "a4dcf173b5757ee8e479c79b79c020e485b55bd0afe52808bca350d5c96a6590"
+  },
+  {
+   "bytes": 3008,
+   "kind": "cuda",
+   "name": "splat_perf_nrm_ptx",
+   "sha256": "9217ccdad6f3f911c963388cfc7cfddaf9aa62b7492709b46584e3e16aa55230"
+  },
+  {
+   "bytes": 18752,
+   "kind": "cuda",
+   "name": "d25_perf_86",
+   "sha256": "1a3ae9b3140d76c328bc44b77ccc25eb31b695adfb43f3a457efbd881d070bee"
+  },
+  {
+   "bytes": 8864,
+   "kind": "cuda",
+   "name": "d25_perf_bw",
+   "sha256": "673fb23370b7e0fa2aa66b7f711a4d5a7b35fbbf4a26d5ce3b5036eea0aea9f4"
+  },
+  {
+   "bytes": 19704,
+   "kind": "cuda",
+   "name": "d25_perf_75",
+   "sha256": "50d4ff49229ca58af858144a1fe458268dfe74918baf9f25c8414b7405c078ed"
+  },
+  {
+   "bytes": 9256,
+   "kind": "cuda",
+   "name": "d25_perf_ptx",
+   "sha256": "e41de898b4f7157360affddec90080b7bf7ef20ad27f3b06fabe01c99bfc8b81"
+  },
+  {
+   "bytes": 20208,
+   "kind": "cuda",
+   "name": "d31_perf_86",
+   "sha256": "806aa9a61839b61ea21bf60b8fb66dff9668fbcd0342965717cb7c55fe662230"
+  },
+  {
+   "bytes": 9720,
+   "kind": "cuda",
+   "name": "d31_perf_bw",
+   "sha256": "4cf4f9c89647ea40c2e908293be7154cc1c6c15f23134096f1bd38a1db1518cf"
+  },
+  {
+   "bytes": 21504,
+   "kind": "cuda",
+   "name": "d31_perf_75",
+   "sha256": "0538757d5d585c900c9682ccddee912b553730ac43f7087dba877a342448cd59"
+  },
+  {
+   "bytes": 10152,
+   "kind": "cuda",
+   "name": "d31_perf_ptx",
+   "sha256": "c773f334b06d600ed180a486fc752c37959bf4c31e598a43e5357ad8c9f4ec89"
+  },
+  {
+   "bytes": 28048,
+   "kind": "cuda",
+   "name": "fz_d38_perf_18_pm_86",
+   "sha256": "cf508989ba6df739c60f4b1d8d7364f2334da1dbced1888ce8d0d5892912bd63"
+  },
+  {
+   "bytes": 14024,
+   "kind": "cuda",
+   "name": "fz_d38_perf_18_pm_bw",
+   "sha256": "aad5b25e13410e8385d0fc6fae8e2bac1ce3e325c2decebf7bceb84b2e5f9bc4"
+  },
+  {
+   "bytes": 29096,
+   "kind": "cuda",
+   "name": "fz_d38_perf_18_pm_75",
+   "sha256": "032cd2f95b1c2d1d8a9dfb7034fd0999d3b9a1d2c5d73c9b1088c6738af9ab10"
+  },
+  {
+   "bytes": 14560,
+   "kind": "cuda",
+   "name": "fz_d38_perf_18_pm_ptx",
+   "sha256": "5608a606510ad12c4336383b1be0aa53c6eb2ed6838ed0060aed5da8586c180b"
+  },
+  {
+   "bytes": 28136,
+   "kind": "cuda",
+   "name": "fz_d38_perf_18_st_86",
+   "sha256": "0bf7e183af3d16a5e3df37fa3a3ac2e201af6834e1d57269cd81188406180421"
+  },
+  {
+   "bytes": 14080,
+   "kind": "cuda",
+   "name": "fz_d38_perf_18_st_bw",
+   "sha256": "3f6e411839338de628a74af298f427ba25e1e6c0928f8a90a3af70d3176ea2e1"
+  },
+  {
+   "bytes": 29160,
+   "kind": "cuda",
+   "name": "fz_d38_perf_18_st_75",
+   "sha256": "af9ad7ff39a4fd5faaa02e10aadb7c2d7fd2f8b624d870c3739b39b576865fc9"
+  },
+  {
+   "bytes": 14600,
+   "kind": "cuda",
+   "name": "fz_d38_perf_18_st_ptx",
+   "sha256": "56f4f6869f4f9cb2f10080b0c8aeeef8f2dc96e5d6645666e92e91645d3645d8"
+  },
+  {
+   "bytes": 28616,
+   "kind": "cuda",
+   "name": "fz_d38_perf_15_pm_86",
+   "sha256": "f6597d94e66b5a5b4acc14d05b39aab71e6822513206132de508254f99a386ed"
+  },
+  {
+   "bytes": 14072,
+   "kind": "cuda",
+   "name": "fz_d38_perf_15_pm_bw",
+   "sha256": "9445a71e8c831b76716616eea87f303ef5bef1663a39d6a7339b629965e8ae9c"
+  },
+  {
+   "bytes": 29336,
+   "kind": "cuda",
+   "name": "fz_d38_perf_15_pm_75",
+   "sha256": "71f27764c1eac65a0dd1e115fba119b76aed444a3cb63384eb954c0454afaef1"
+  },
+  {
+   "bytes": 14600,
+   "kind": "cuda",
+   "name": "fz_d38_perf_15_pm_ptx",
+   "sha256": "7a8e8b2d885eefef4be0e74dfbca9ddc3dae931c70dfd0ee8305b5207e78b42c"
+  },
+  {
+   "bytes": 28664,
+   "kind": "cuda",
+   "name": "fz_d38_perf_15_st_86",
+   "sha256": "dd82baca7abf91683bf26e3ef09a1c4144a46adf8a5b16ea82a092df4b0ac9b2"
+  },
+  {
+   "bytes": 14104,
+   "kind": "cuda",
+   "name": "fz_d38_perf_15_st_bw",
+   "sha256": "018922118a52b3f2bc5472d7370d39f458bc7d823efe55b9ebe6375ffab9d507"
+  },
+  {
+   "bytes": 29384,
+   "kind": "cuda",
+   "name": "fz_d38_perf_15_st_75",
+   "sha256": "51bada343027f0f3e654b3aa0c34b61de24e3b9232a2ef9630bce11ceb559ec2"
+  },
+  {
+   "bytes": 14632,
+   "kind": "cuda",
+   "name": "fz_d38_perf_15_st_ptx",
+   "sha256": "65f80d8dd83436e4bacf5fff88cbe8172a03aeb27533fef3883675c99314830e"
+  }
+ ],
+ "files": 54,
+ "schema": 1,
+ "tool": "dlssg xefg perf pack"
+}

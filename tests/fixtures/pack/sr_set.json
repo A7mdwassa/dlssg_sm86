@@ -1,0 +1,26 @@
+{
+ "allowed_device_sm": [
+  86
+ ],
+ "family": "mvlo_hdr",
+ "id": "int8_mvlo_hdr_set_sm_86",
+ "network_launches": 12,
+ "presets": {
+  "M": {
+   "auxiliary": [
+    "post_kernel"
+   ],
+   "folded": true,
+   "images": "images/M",
+   "kernels": "kernels/M",
+   "native_launches": [
+    0
+   ],
+   "preset_id": 13
+  }
+ },
+ "runtime_sha256": "858ccff96360c3098db9264cd6f13d04a027e09b6ce7ad5bbc297570e824b4f2",
+ "runtime_version": "310_9_16",
+ "schema": 1,
+ "tool": "dlss sm86 kernel set"
+}
