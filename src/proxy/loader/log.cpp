@@ -6,6 +6,9 @@
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace dlssg::proxy::log {
 
@@ -15,11 +18,43 @@ struct State {
     std::mutex mutex;
     Config config;
     std::string log_path;
+#ifdef _WIN32
+    HANDLE file_handle = INVALID_HANDLE_VALUE;
+#else
     std::ofstream file;
+#endif
     bool initialized = false;
     bool file_open = false;
     bool session_written = false;
 };
+
+#ifdef _WIN32
+bool utf8ToWidePath(std::string_view utf8, std::wstring& wide) {
+    if (utf8.empty()) return false;
+    const int needed = MultiByteToWideChar(
+        CP_UTF8, MB_ERR_INVALID_CHARS, utf8.data(), static_cast<int>(utf8.size()),
+        nullptr, 0);
+    if (needed <= 0) return false;
+    wide.assign(static_cast<std::size_t>(needed), L'\0');
+    return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8.data(),
+                               static_cast<int>(utf8.size()), wide.data(),
+                               needed) == needed;
+}
+
+void ensureDirectoryTree(const std::wstring& directory) {
+    if (directory.empty()) return;
+    for (std::size_t i = 0; i < directory.size(); ++i) {
+        const wchar_t c = directory[i];
+        if (c != L'\\' && c != L'/') continue;
+        if (i == 0 || (i == 2 && directory.size() >= 2 && directory[1] == L':')) {
+            continue;
+        }
+        const std::wstring part = directory.substr(0, i);
+        if (!part.empty()) CreateDirectoryW(part.c_str(), nullptr);
+    }
+    CreateDirectoryW(directory.c_str(), nullptr);
+}
+#endif
 
 State& state() {
     static State instance;
@@ -62,8 +97,27 @@ std::string sessionFields(const Config& config) {
 
 void writeLineLocked(State& s, std::string_view line) {
     if (!s.file_open) return;
+#ifdef _WIN32
+    if (s.file_handle == INVALID_HANDLE_VALUE) return;
+    std::string bytes(line);
+    bytes.push_back('\n');
+    std::size_t offset = 0;
+    while (offset < bytes.size()) {
+        DWORD written = 0;
+        const DWORD chunk = static_cast<DWORD>(
+            (bytes.size() - offset) > 0x7fffffff
+                ? 0x7fffffff
+                : (bytes.size() - offset));
+        if (!WriteFile(s.file_handle, bytes.data() + offset, chunk, &written, nullptr) ||
+            written == 0) {
+            break;
+        }
+        offset += written;
+    }
+#else
     s.file << line << '\n';
     s.file.flush();
+#endif
 }
 
 } // namespace
@@ -182,7 +236,16 @@ std::string currentLocalTimestamp() {
 bool init(const Config& config) {
     State& s = state();
     std::lock_guard<std::mutex> lock(s.mutex);
+#ifdef _WIN32
+    // Loader-lock-safe path: no CRT std::filesystem/std::ofstream and no
+    // throwing narrow->wide locale conversion. The path is UTF-8 by contract.
+    if (s.file_handle != INVALID_HANDLE_VALUE) {
+        CloseHandle(s.file_handle);
+        s.file_handle = INVALID_HANDLE_VALUE;
+    }
+#else
     if (s.file.is_open()) s.file.close();
+#endif
     s.config = config;
     s.log_path = joinPath(resolveLogDirectory(config.proxy_dir, config.directory),
                           "dlssg_sm86.log");
@@ -190,18 +253,40 @@ bool init(const Config& config) {
     s.file_open = false;
     s.initialized = true;
     if (!config.file || config.level == Level::Off) return true;
+#ifdef _WIN32
+    std::wstring wide_path;
+    if (!utf8ToWidePath(s.log_path, wide_path)) return false;
+    const std::size_t slash = wide_path.find_last_of(L"\\/");
+    if (slash != std::wstring::npos) {
+        ensureDirectoryTree(wide_path.substr(0, slash));
+    }
+    s.file_handle = CreateFileW(
+        wide_path.c_str(), FILE_APPEND_DATA,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+        OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    s.file_open = s.file_handle != INVALID_HANDLE_VALUE;
+    return s.file_open;
+#else
     std::error_code ec;
     const auto directory = std::filesystem::path(s.log_path).parent_path();
     if (!directory.empty()) std::filesystem::create_directories(directory, ec);
     s.file.open(s.log_path.c_str(), std::ios::binary | std::ios::app);
     s.file_open = s.file.is_open();
     return s.file_open;
+#endif
 }
 
 void shutdown() {
     State& s = state();
     std::lock_guard<std::mutex> lock(s.mutex);
+#ifdef _WIN32
+    if (s.file_handle != INVALID_HANDLE_VALUE) {
+        CloseHandle(s.file_handle);
+        s.file_handle = INVALID_HANDLE_VALUE;
+    }
+#else
     if (s.file.is_open()) s.file.close();
+#endif
     s.file_open = false;
     s.initialized = false;
     s.session_written = false;

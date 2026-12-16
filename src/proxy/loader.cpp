@@ -1277,6 +1277,8 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
     }
 
     DlssgModBackendInfo info{};
+    info.size = static_cast<uint32_t>(sizeof(info));
+    info.abi = DLSSG_MOD_ABI;
     const uint32_t info_status = api.get_info(&info);
     (void)info_status;
     std::string loaded2;
@@ -1344,6 +1346,8 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
         status = -100;
     }
     DlssgModBackendInfo after{};
+    after.size = static_cast<uint32_t>(sizeof(after));
+    after.abi = DLSSG_MOD_ABI;
     api.get_info(&after);
     std::string install_fields;
     appendField(install_fields, log::jsonNumberField("status", status));
@@ -1380,9 +1384,7 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
 
 PrepareResult prepareLoadRequest(std::string_view requested, uint32_t flags) {
     PrepareResult result;
-    if (!loaderState().settings_loaded) initializeSettings();
     LoaderState& state = loaderState();
-    Settings& settings = state.settings;
     const auto cls = runtimeRequest::classify(requested, flags);
     if (!cls.isCodeLoad()) return result;
     if (cls.kind == runtimeRequest::Kind::Other ||
@@ -1390,6 +1392,12 @@ PrepareResult prepareLoadRequest(std::string_view requested, uint32_t flags) {
         cls.kind == runtimeRequest::Kind::Streamline) {
         return result;
     }
+    // Settings (and therefore log directory creation / file I/O) are read only
+    // when a DLSS runtime is actually requested. Initializing on every unrelated
+    // LoadLibrary call ran CRT file/path code under the loader lock and aborted
+    // boot on Wine/Proton.
+    if (!state.settings_loaded) initializeSettings();
+    Settings& settings = state.settings;
 
     runtimeRequest::RuntimeMode mode = settings.runtime_mode;
     std::string configured = settings.runtime_path;
@@ -1599,58 +1607,74 @@ void afterSuccessfulLoad(std::string_view requested, uint32_t flags,
 
 HMODULE WINAPI hookedLoadLibraryW(LPCWSTR name) {
     if (name == nullptr) return g_realLoadLibraryW(name);
-    const std::string requested = wideToUtf8(name);
-    const PrepareResult prepared = prepareLoadRequest(requested, 0);
-    if (prepared.action == 2) {
-        SetLastError(ERROR_DLL_INIT_FAILED);
-        return nullptr;
+    try {
+        const std::string requested = wideToUtf8(name);
+        const PrepareResult prepared = prepareLoadRequest(requested, 0);
+        if (prepared.action == 2) {
+            SetLastError(ERROR_DLL_INIT_FAILED);
+            return nullptr;
+        }
+        if (prepared.action == 1) return prepared.module;
+        HMODULE result = g_realLoadLibraryW(name);
+        afterSuccessfulLoad(requested, 0, result);
+        return result;
+    } catch (...) {
+        return g_realLoadLibraryW(name);
     }
-    if (prepared.action == 1) return prepared.module;
-    HMODULE result = g_realLoadLibraryW(name);
-    afterSuccessfulLoad(requested, 0, result);
-    return result;
 }
 
 HMODULE WINAPI hookedLoadLibraryA(LPCSTR name) {
     if (name == nullptr) return g_realLoadLibraryA(name);
-    const std::string requested(name);
-    const PrepareResult prepared = prepareLoadRequest(requested, 0);
-    if (prepared.action == 2) {
-        SetLastError(ERROR_DLL_INIT_FAILED);
-        return nullptr;
+    try {
+        const std::string requested(name);
+        const PrepareResult prepared = prepareLoadRequest(requested, 0);
+        if (prepared.action == 2) {
+            SetLastError(ERROR_DLL_INIT_FAILED);
+            return nullptr;
+        }
+        if (prepared.action == 1) return prepared.module;
+        HMODULE result = g_realLoadLibraryA(name);
+        afterSuccessfulLoad(requested, 0, result);
+        return result;
+    } catch (...) {
+        return g_realLoadLibraryA(name);
     }
-    if (prepared.action == 1) return prepared.module;
-    HMODULE result = g_realLoadLibraryA(name);
-    afterSuccessfulLoad(requested, 0, result);
-    return result;
 }
 
 HMODULE WINAPI hookedLoadLibraryExW(LPCWSTR name, HANDLE file, DWORD flags) {
     if (name == nullptr) return g_realLoadLibraryExW(name, file, flags);
-    const std::string requested = wideToUtf8(name);
-    const PrepareResult prepared = prepareLoadRequest(requested, flags);
-    if (prepared.action == 2) {
-        SetLastError(ERROR_DLL_INIT_FAILED);
-        return nullptr;
+    try {
+        const std::string requested = wideToUtf8(name);
+        const PrepareResult prepared = prepareLoadRequest(requested, flags);
+        if (prepared.action == 2) {
+            SetLastError(ERROR_DLL_INIT_FAILED);
+            return nullptr;
+        }
+        if (prepared.action == 1) return prepared.module;
+        HMODULE result = g_realLoadLibraryExW(name, file, flags);
+        afterSuccessfulLoad(requested, flags, result);
+        return result;
+    } catch (...) {
+        return g_realLoadLibraryExW(name, file, flags);
     }
-    if (prepared.action == 1) return prepared.module;
-    HMODULE result = g_realLoadLibraryExW(name, file, flags);
-    afterSuccessfulLoad(requested, flags, result);
-    return result;
 }
 
 HMODULE WINAPI hookedLoadLibraryExA(LPCSTR name, HANDLE file, DWORD flags) {
     if (name == nullptr) return g_realLoadLibraryExA(name, file, flags);
-    const std::string requested(name);
-    const PrepareResult prepared = prepareLoadRequest(requested, flags);
-    if (prepared.action == 2) {
-        SetLastError(ERROR_DLL_INIT_FAILED);
-        return nullptr;
+    try {
+        const std::string requested(name);
+        const PrepareResult prepared = prepareLoadRequest(requested, flags);
+        if (prepared.action == 2) {
+            SetLastError(ERROR_DLL_INIT_FAILED);
+            return nullptr;
+        }
+        if (prepared.action == 1) return prepared.module;
+        HMODULE result = g_realLoadLibraryExA(name, file, flags);
+        afterSuccessfulLoad(requested, flags, result);
+        return result;
+    } catch (...) {
+        return g_realLoadLibraryExA(name, file, flags);
     }
-    if (prepared.action == 1) return prepared.module;
-    HMODULE result = g_realLoadLibraryExA(name, file, flags);
-    afterSuccessfulLoad(requested, flags, result);
-    return result;
 }
 
 void installLoadLibraryHooks() {

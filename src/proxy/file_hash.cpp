@@ -2,6 +2,9 @@
 
 #include <cstring>
 #include <fstream>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace dlssg::proxy {
 
@@ -157,6 +160,60 @@ std::string sha256Hex(std::string_view data) {
 
 FileHash hashFile(const std::string& path) {
     FileHash result;
+#ifdef _WIN32
+    // Called from LoadLibrary hooks while the Windows loader lock is held.
+    // Avoid CRT file streams / narrow <filesystem> conversion (which can throw
+    // std::system_error under Wine and is unsafe under the loader lock): use
+    // explicit UTF-8 -> UTF-16 conversion and Win32 file APIs.
+    if (path.empty()) {
+        result.error = "cannot_open";
+        return result;
+    }
+    const int wide_len = MultiByteToWideChar(
+        CP_UTF8, MB_ERR_INVALID_CHARS, path.data(), static_cast<int>(path.size()),
+        nullptr, 0);
+    if (wide_len <= 0) {
+        result.error = "cannot_open";
+        return result;
+    }
+    std::wstring wide(static_cast<std::size_t>(wide_len), L'\0');
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path.data(),
+                            static_cast<int>(path.size()), wide.data(),
+                            wide_len) != wide_len) {
+        result.error = "cannot_open";
+        return result;
+    }
+    HANDLE file = CreateFileW(wide.c_str(), GENERIC_READ,
+                              FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                              nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        result.error = "cannot_open";
+        return result;
+    }
+    Sha256 hash;
+    char buffer[65536];
+    uint64_t total = 0;
+    bool read_ok = true;
+    for (;;) {
+        DWORD got = 0;
+        if (!ReadFile(file, buffer, sizeof(buffer), &got, nullptr)) {
+            read_ok = false;
+            break;
+        }
+        if (got == 0) break;
+        hash.update(buffer, static_cast<std::size_t>(got));
+        total += static_cast<uint64_t>(got);
+    }
+    CloseHandle(file);
+    if (!read_ok) {
+        result.error = "read_error";
+        return result;
+    }
+    result.ok = true;
+    result.sha256 = toHex(hash.finish());
+    result.bytes = total;
+    return result;
+#else
     std::ifstream file(path, std::ios::binary);
     if (!file.is_open()) {
         result.error = "cannot_open";
@@ -181,6 +238,7 @@ FileHash hashFile(const std::string& path) {
     result.sha256 = toHex(hash.finish());
     result.bytes = total;
     return result;
+#endif
 }
 
 } // namespace dlssg::proxy

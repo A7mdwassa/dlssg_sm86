@@ -34,6 +34,7 @@ using SIZE_T = std::size_t;
 #define INVALID_HANDLE_VALUE (reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(-1)))
 #define MAX_PATH 260
 #define CP_UTF8 65001
+#define MB_ERR_INVALID_CHARS 0x8u
 
 #define DLL_PROCESS_ATTACH 1
 #define DLL_PROCESS_DETACH 0
@@ -47,7 +48,10 @@ using SIZE_T = std::size_t;
 #define GENERIC_READ 0x80000000u
 #define FILE_SHARE_READ 1u
 #define FILE_SHARE_WRITE 2u
+#define FILE_SHARE_DELETE 4u
+#define FILE_APPEND_DATA 4u
 #define OPEN_EXISTING 3u
+#define OPEN_ALWAYS 4u
 #define FILE_ATTRIBUTE_NORMAL 0x80u
 
 #define PAGE_EXECUTE_READWRITE 0x40u
@@ -140,6 +144,9 @@ void SetLastError(DWORD error);
 HANDLE CreateFileW(LPCWSTR name, DWORD access, DWORD share, LPVOID security,
                    DWORD creation, DWORD flags, HANDLE template_file);
 BOOL ReadFile(HANDLE file, LPVOID buffer, DWORD bytes, LPDWORD read, LPVOID overlapped);
+BOOL WriteFile(HANDLE file, LPCVOID buffer, DWORD bytes, LPDWORD written,
+               LPVOID overlapped);
+BOOL CreateDirectoryW(LPCWSTR path, LPVOID security);
 BOOL CloseHandle(HANDLE handle);
 int WideCharToMultiByte(UINT code_page, DWORD flags, LPCWSTR wide, int wide_count,
                         LPSTR narrow, int narrow_count, LPCSTR default_char,

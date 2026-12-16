@@ -6,6 +6,9 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 #include "proxy/ini_parse.h"
 #include "proxy/ini_engines.h"
@@ -774,3 +777,43 @@ TEST_CASE(proxy_arch_spoof_delayed_log_and_fields) {
     CHECK(mismatch.find("\"value\":\"ada\"") != std::string::npos);
     CHECK(mismatch.find("\"reason\":") != std::string::npos);
 }
+
+#ifdef _WIN32
+TEST_CASE(proxy_windows_utf8_log_and_hash_paths) {
+    const std::string base = std::filesystem::temp_directory_path().string();
+    // UTF-8 bytes for "测试" inside an otherwise ASCII temp path.
+    const std::string utf8_dir =
+        base + "\\dlssg_utf8_\\xe6\\xb5\\x8b\\xe8\\xaf\\x95";
+    std::error_code ec;
+    std::filesystem::remove_all(utf8_dir, ec);
+
+    dlssg::proxy::log::Config config;
+    config.proxy_dir = utf8_dir;
+    config.directory = "logs\\sub";
+    config.exe = "utf8_test.exe";
+    config.pid = 9001;
+    CHECK(dlssg::proxy::log::init(config));
+    dlssg::proxy::log::write(dlssg::proxy::log::Level::Info, "configuration");
+    const std::string path = dlssg::proxy::log::logFilePath();
+    const auto hashed = dlssg::proxy::hashFile(path);
+    CHECK(hashed.ok);
+    CHECK(hashed.bytes > 0);
+    CHECK(hashed.sha256.size() == 64);
+    dlssg::proxy::log::shutdown();
+    std::filesystem::remove_all(utf8_dir, ec);
+}
+
+TEST_CASE(proxy_windows_unrelated_loadlibrary_does_not_abort) {
+    // Optional integration fixture: built by build_windows_artifacts_msvc_wine.sh.
+    HMODULE proxy = LoadLibraryW(L"..\\proxies\\version.dll");
+    if (proxy == nullptr) return;
+    // This call used to initialize settings + hash the proxy under the loader
+    // lock and abort with an unhandled std::system_error before the game booted.
+    HMODULE missing = LoadLibraryW(L"dlssg_repro_missing_module_xyz.dll");
+    CHECK(missing == nullptr);
+    HMODULE known = LoadLibraryW(L"kernel32.dll");
+    CHECK(known != nullptr);
+    // Keep proxy pinned for the remainder of the process; the loader does not
+    // unpatch Detours on process detach.
+}
+#endif
