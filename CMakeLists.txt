@@ -10,11 +10,12 @@ option(DLSSG_BUILD_GPU_TESTS "Build optional Windows/GPU test tools" OFF)
 
 enable_testing()
 
+file(GLOB DLSSG_NATIVE_TESTS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/native/*_test.cpp"
+)
 add_executable(sm86_tests
     tests/native/test_main.cpp
-    tests/native/smoke_test.cpp
-    tests/native/common_abi_test.cpp
-    tests/native/common_policy_test.cpp
+    ${DLSSG_NATIVE_TESTS}
 )
 target_include_directories(sm86_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
