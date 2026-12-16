@@ -56,10 +56,12 @@ placeholder source that claims parity without tests.
 ## Constraints
 
 - Target is Windows x64 / MSVC C++20 / CMake (original build uses Visual Studio and
-  CTest). The analysis host is Linux with clang 23, CMake, Ghidra, IDA MCP, Python 3.14,
-  and no Windows SDK/mingw. Therefore portable logic is compiled and unit-tested natively
-  on Linux; Windows-only glue compiles behind `_WIN32` guards and is statically verified
-  (exports, ABI layout, PE import/export tables, source-level invariants).
+  CTest). The native test host is Linux with clang/GCC 16, CMake, Ghidra, IDA MCP,
+  Python 3.14, and (per the user) an `msvc-wine` MSVC 14.44 / Windows SDK 10.0.26100 /
+  CUDA 13.5 toolchain at `$HOME/msvc` whose `bin/x64/msvcenv.sh` + `cl` wrappers run
+  under Wine. Portable logic is compiled and unit-tested natively on Linux; Windows
+  sources are compiled/linked with that MSVC wrapper and statically verified (exports,
+  ABI layout, PE import/export tables, source-level invariants). No GPU is present.
 - Repository root is the current workspace (release root). Initialize git there; keep
   shipped release binaries and IDA working files ignored/untracked, and preserve existing
   docs/config/license/manual files as reference inputs. All reconstructed source lives in
@@ -161,8 +163,10 @@ assertions that portable tests can check.
   `bridge.h`, options structs) using recovered evidence; PE checks confirm DLL x64.
 - Scripts tests: run extractor on shipped packs into temp dir, verify manifest counts,
   hashes, SHA-256 digests, idempotence, and no mutation of source tree.
-- Windows/GPU-only behavior: compile-check adapters by inspection/static scripts; provide
-  optional CTest labels (`windows`, `gpu`) and never claim them passed on Linux.
+- Windows/GPU-only behavior: compile and link Windows translation units with the
+  `$HOME/msvc` `msvc-wine` wrapper (MSVC 19.44 / Windows SDK 10.0.26100 / CUDA 13.5) and
+  inspect produced PE exports/imports (zero ordinal imports). Provide optional CTest
+  labels (`windows`, `gpu`); never claim GPU runtime execution passed on this host.
 
 ## Delivery phases (each phase = tested commits)
 
@@ -201,11 +205,15 @@ The builder-check raised four gaps; these are the settled answers:
    that the release formats do support (pack/manifest extraction, fidelity/static
    validators, log/surface/catalog tests, frame-timing record parsers/reporters) are
    included. Windows/GPU tests are labeled optional and never reported as passed.
-4. **No Windows/MSVC compiler or GPU is available here.** In addition to banned-API
-   static checks, add a Linux-hosted `_WIN32` syntax check using minimal stub Win32/D3D12
-   headers for the reconstructed adapter translation units where practical. State
-   explicitly that loader, live hooking, D3D12, CUDA/NVAPI, and capture execution remain
-   unverified at runtime.
+4. **No GPU is available, but a Windows MSVC toolchain is available through
+   `msvc-wine` at `$HOME/msvc` (MSVC 14.44.35207 + Windows SDK 10.0.26100.0 +
+   CUDA 13.5 wrappers in `bin/x64`).** Therefore: portable logic still runs in
+   the Linux-native CTest build, and in addition Windows x64 translation units
+   must pass real MSVC compile/link checks through the `msvcenv.sh` + `cl`
+   wrapper (and CMake/Ninja where configured) before completion. This can
+   validate Windows headers, macros, ABI `static_assert`s, DLL exports and
+   PE import/export tables, but does not replace live GPU/hooking/capture
+   execution, which remains unverified at runtime.
 
 ## Open builder decisions already settled
 

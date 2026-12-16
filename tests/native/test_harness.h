@@ -2,10 +2,13 @@
 
 #include <cstdint>
 #include <exception>
+#include <optional>
+#include <ostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -32,12 +35,36 @@ public:
     explicit Failure(const std::string& message) : std::runtime_error(message) {}
 };
 
+template <typename T>
+void format_value(std::ostream& out, const T& value) {
+    if constexpr (requires { out << value; }) {
+        out << value;
+    } else if constexpr (std::is_enum_v<T>) {
+        out << "enum(" << static_cast<long long>(value) << ')';
+    } else if constexpr (requires { value.has_value(); *value; }) {
+        if (!value.has_value()) {
+            out << "nullopt";
+        } else {
+            out << "optional(";
+            format_value(out, *value);
+            out << ')';
+        }
+    } else if constexpr (std::is_pointer_v<T>) {
+        out << static_cast<const void*>(value);
+    } else {
+        out << "<unprintable>";
+    }
+}
+
 template <typename A, typename B>
 std::string format_eq(const A& a, const B& b, const char* expr_a, const char* expr_b,
                       const char* file, int line) {
     std::ostringstream out;
-    out << file << ':' << line << ": CHECK_EQ(" << expr_a << ", " << expr_b << ") failed: ["
-        << a << "] != [" << b << ']';
+    out << file << ':' << line << ": CHECK_EQ(" << expr_a << ", " << expr_b << ") failed: [";
+    format_value(out, a);
+    out << "] != [";
+    format_value(out, b);
+    out << ']';
     return out.str();
 }
 

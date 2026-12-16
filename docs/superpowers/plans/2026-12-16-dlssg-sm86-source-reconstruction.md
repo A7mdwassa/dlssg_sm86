@@ -17,7 +17,8 @@
 - No raw `.dll`, `.i64`, IDA side files, extracted kernel/weight payloads, or build/capture output in git.
 - Commit after every coherent change; every behavior change adds/updates tests and leaves `ctest` + Python tests green.
 - Initialize Codegraph after the first source scaffold and keep it out of git.
-- Never report Windows/GPU-only behavior as runtime-verified.
+- Never report GPU-only behavior as runtime-verified.
+- Windows sources must pass real MSVC compile/link checks using `$HOME/msvc/bin/x64/msvcenv.sh` and the `cl`/`lib`/`link` wrappers (MSVC 14.44, SDK 10.0.26100, CUDA 13.5); PE checks must confirm zero ordinal imports.
 - Exact strings, exports, RVAs, defaults, and validation reasons come from binary evidence; docs are secondary when they disagree and the discrepancy is recorded.
 
 ## Review Focus
