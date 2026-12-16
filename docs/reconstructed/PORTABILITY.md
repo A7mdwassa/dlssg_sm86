@@ -10,7 +10,7 @@
   - `scripts/build_windows_tests_msvc_wine.sh` compiles every reconstructed
     source file (including `loader.cpp` Win32 body and vendored Detours), links
     `build-win/sm86_tests_win.exe`, and runs it under Wine. Current result:
-    **95 passed, 0 failed**.
+    **97 passed, 0 failed**.
   - `scripts/build_windows_artifacts_msvc_wine.sh` builds
     `build-win/backend/sm86_backend.dll` (22 exports, zero ordinal imports) and
     all six proxy DLLs (`version`, `winmm`, `dbghelp`, `dinput8`, `dxgi`,

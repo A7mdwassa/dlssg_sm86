@@ -1176,7 +1176,7 @@ struct PrepareResult {
 };
 
 bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
-                   std::string_view runtime_path_utf8) {
+                   std::string_view runtime_path_utf8, HMODULE runtime_module) {
     LoaderState& state = loaderState();
     if (state.backend_ready) return true;
     if (state.backend_attempted) return false;
@@ -1328,7 +1328,9 @@ bool ensureBackend(std::string_view feature, std::string_view runtime_sha,
     }
 
     DlssgModOptions options = abi::defaultOptions();
-    options.module = state.module;
+    // ModOptions::module is the loaded original runtime module handle: the
+    // backend hashes that module's image to identify the runtime build.
+    options.module = runtime_module;
     options.route_flags = settings.route_flags | bridge::kFlagBase;
     options.tuning.max_generated_frames = settings.max_generated_frames;
     options.tuning.log_level = static_cast<uint32_t>(settings.log_config.level);
@@ -1577,7 +1579,7 @@ PrepareResult prepareLoadRequest(std::string_view requested, uint32_t flags) {
         return result;
     }
 
-    if (!ensureBackend(decision.feature, expected_sha, resolved_utf8)) {
+    if (!ensureBackend(decision.feature, expected_sha, resolved_utf8, loaded)) {
         std::string fields;
         appendField(fields, log::jsonStringField(
                                 "action",

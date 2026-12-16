@@ -6,7 +6,8 @@ the native/Python tests.
 
 ## Loader/backend ABI
 
-- `ModOptions` (80 bytes): `size=80, abi=1`, proxy module, route flags, log path,
+- `ModOptions` (80 bytes): `size=80, abi=1`, loaded original runtime module
+  handle (backend hashes its image to identify the 310.9.x build), route flags, log path,
   nested tuning struct (44 bytes: max generated frames default 3, log level 2,
   file=1, evaluateEvery=120, markers 8/8/scale 3). Binary evidence:
   `version.dll` `sub_1800136F0`/`sub_180037800`; backend `DlssgMod_Install` at

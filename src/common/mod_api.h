@@ -44,7 +44,7 @@ typedef struct DlssgModTuningOptions {
 typedef struct DlssgModOptions {
     uint32_t size;                 // 80
     uint32_t abi;                  // 1
-    void* module;                  // proxy HMODULE
+    void* module;                  // loaded original runtime HMODULE (hashed by backend)
     uint32_t route_flags;          // SM86_BRIDGE_* / loader policy flags
     uint32_t reserved0;
     const wchar_t* log_path;       // absolute log file path, may be null
