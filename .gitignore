@@ -1,0 +1,38 @@
+# Shipped binaries and opaque payloads (reference inputs, never committed)
+*.dll
+*.i64
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+*.pdb
+*.zip
+*.7z
+*.exe
+/dlssg_sm86/
+/assets/
+/capture/
+/dlssg_sm86/logs/
+/dlssg_sm86/jit/
+
+# Build outputs
+/build/
+/out/
+/dist/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+*.obj
+*.o
+*.lib
+*.exp
+*.ilk
+
+# Tooling state
+/.codegraph/
+__pycache__/
+*.pyc
+.pytest_cache/
