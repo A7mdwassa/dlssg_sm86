@@ -57,6 +57,42 @@ backend and proxy DLLs. `verify_fidelity.py` checks export surfaces, zero
 ordinal imports in built/shipped backend, generated metadata hashes, event
 catalog coverage, factory INI equality, and absence of tracked binaries.
 
+## Release tree build
+
+Linux (MSVC via msvc-wine) and Windows (native MSVC) scripts build the backend
+and all six target-specific proxy DLLs, then stage a release tree:
+
+```bash
+./scripts/build_release_linux.sh /path/to/release
+```
+
+```powershell
+.\scripts\build_release_windows.ps1 -ReleaseDir C:\path\to\release
+```
+
+By default the scripts fetch the current `nvngx_dlssg.dll`, `nvngx_dlss.dll`,
+and `nvngx_dlssd.dll` from `NVIDIA/DLSS` `main`. The default tree contains the
+proxies, backend, and those three NVIDIA DLLs, with no kernel packs.
+
+Set `ENABLE_KERNELS=1` to build the pinned-runtime release: DLSS-G/SR
+310.9.16.0, Ray Reconstruction 310.9.0.0, and the four kernel packs copied from
+the local `dlssg_sm86/` checkout (override the source directory with
+`KERNELS_SOURCE`):
+
+```bash
+ENABLE_KERNELS=1 ./scripts/build_release_linux.sh /path/to/release
+```
+
+```powershell
+$env:ENABLE_KERNELS = "1"
+.\scripts\build_release_windows.ps1 -ReleaseDir C:\path\to\release
+```
+
+Both modes update `<release_dir>/dlssg_sm86.dll`, the six proxies under
+`<release_dir>/proxies/`, the backend, and the three `nvngx_*` DLLs. Downloads
+are verified (SHA-256 for the pinned archives; PE `MZ` validation for the live
+NVIDIA DLLs), and pinned archives are cached under `out/nvngx-cache/`.
+
 See `docs/reconstructed/FIDELITY.md` for the latest static report,
 `docs/reconstructed/PORTABILITY.md` for live 007 First Light verification
 evidence and residual gaps, and `docs/reconstructed/EVIDENCE.md` for the
