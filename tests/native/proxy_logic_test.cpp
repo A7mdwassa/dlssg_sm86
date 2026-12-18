@@ -8,6 +8,7 @@
 #include <vector>
 #ifdef _WIN32
 #include <windows.h>
+#include "detours.h"
 #endif
 
 #include "proxy/ini_parse.h"
@@ -807,7 +808,7 @@ TEST_CASE(proxy_windows_utf8_log_and_hash_paths) {
 
 TEST_CASE(proxy_windows_unrelated_loadlibrary_does_not_abort) {
     // Optional integration fixture: built by build_windows_artifacts_msvc_wine.sh.
-    HMODULE proxy = LoadLibraryW(L"..\\proxies\\version.dll");
+    HMODULE proxy = LoadLibraryW(L"proxies\\version.dll");
     if (proxy == nullptr) return;
     // This call used to initialize settings + hash the proxy under the loader
     // lock and abort with an unhandled std::system_error before the game booted.
@@ -817,5 +818,50 @@ TEST_CASE(proxy_windows_unrelated_loadlibrary_does_not_abort) {
     CHECK(known != nullptr);
     // Keep proxy pinned for the remainder of the process; the loader does not
     // unpatch Detours on process detach.
+}
+
+namespace {
+
+using GetModuleHandleWFn = HMODULE(WINAPI*)(LPCWSTR);
+GetModuleHandleWFn g_realGetModuleHandleW_forHookTest = nullptr;
+
+HMODULE WINAPI hookedGetModuleHandleW_forHookTest(LPCWSTR name) {
+    if (name != nullptr && _wcsicmp(name, L"nvngx_dlssg.dll") == 0) {
+        // Simulates OptiScaler's kernel32 GetModuleHandleW hook, which lazily
+        // loads the DLSS-G runtime through LoadLibraryW.
+        return LoadLibraryW(L"dlssg_missing\\nvngx_dlssg.dll");
+    }
+    return g_realGetModuleHandleW_forHookTest(name);
+}
+
+} // namespace
+
+TEST_CASE(proxy_windows_loadlibrary_hook_does_not_reenter_getmodulehandlew) {
+    HMODULE proxy = LoadLibraryW(L"proxies\\version.dll");
+    if (proxy == nullptr) return;
+
+    HMODULE kernel32 = GetModuleHandleW(L"kernel32.dll");
+    FARPROC target = kernel32 != nullptr ? GetProcAddress(kernel32, "GetModuleHandleW") : nullptr;
+    if (target == nullptr) return;
+
+    g_realGetModuleHandleW_forHookTest = reinterpret_cast<GetModuleHandleWFn>(target);
+    DetourTransactionBegin();
+    DetourUpdateThread(GetCurrentThread());
+    LONG attachStatus = DetourAttach(reinterpret_cast<PVOID*>(&g_realGetModuleHandleW_forHookTest),
+                                     reinterpret_cast<PVOID>(hookedGetModuleHandleW_forHookTest));
+    CHECK_EQ(attachStatus, 0L);
+    LONG commitStatus = DetourTransactionCommit();
+    CHECK_EQ(commitStatus, 0L);
+
+    // Before the fix this recursed between the proxy's LoadLibraryW hook and
+    // the simulated GetModuleHandleW hook until STATUS_STACK_OVERFLOW.
+    HMODULE result = LoadLibraryW(L"dlssg_missing\\nvngx_dlssg.dll");
+    CHECK(result == nullptr);
+
+    DetourTransactionBegin();
+    DetourUpdateThread(GetCurrentThread());
+    DetourDetach(reinterpret_cast<PVOID*>(&g_realGetModuleHandleW_forHookTest),
+                 reinterpret_cast<PVOID>(hookedGetModuleHandleW_forHookTest));
+    DetourTransactionCommit();
 }
 #endif

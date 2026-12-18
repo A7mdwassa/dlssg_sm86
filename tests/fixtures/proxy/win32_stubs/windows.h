@@ -140,6 +140,8 @@ struct IMAGE_SECTION_HEADER {
     DWORD Characteristics;
 };
 
+#define GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT 0x00000002u
+
 extern "C" {
 DWORD GetLastError(void);
 void SetLastError(DWORD error);

@@ -1819,13 +1819,22 @@ PrepareResult prepareLoadRequest(std::string_view requested, uint32_t flags) {
 
     // If the game (or an earlier request) already mapped exactly this build,
     // adopt the existing module instead of loading a second copy.
+    // Use GetModuleHandleExW for a pure lookup: GetModuleHandleW is hooked by
+    // OptiScaler to lazily load nvngx_dlssg.dll through LoadLibraryW, which
+    // would re-enter this LoadLibrary hook until the stack overflows.
     HMODULE existing = nullptr;
+    const wchar_t* existing_name = nullptr;
     if (cls.kind == runtimeRequest::Kind::FrameGeneration) {
-        existing = GetModuleHandleW(L"nvngx_dlssg.dll");
+        existing_name = L"nvngx_dlssg.dll";
     } else if (cls.kind == runtimeRequest::Kind::SuperResolution) {
-        existing = GetModuleHandleW(L"nvngx_dlss.dll");
+        existing_name = L"nvngx_dlss.dll";
     } else if (cls.kind == runtimeRequest::Kind::RayReconstruction) {
-        existing = GetModuleHandleW(L"nvngx_dlssd.dll");
+        existing_name = L"nvngx_dlssd.dll";
+    }
+    if (existing_name != nullptr &&
+        !GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            existing_name, &existing)) {
+        existing = nullptr;
     }
     if (existing != nullptr) {
         wchar_t existing_path[MAX_PATH] = {};
