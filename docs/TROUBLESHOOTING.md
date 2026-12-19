@@ -147,6 +147,15 @@ and Detours hook of resolved `nvapi_QueryInterface`; run
 environment allows NVAPI/NVCUDA as required by your setup. Live validation is
 recorded in [`reconstructed/PORTABILITY.md`](reconstructed/PORTABILITY.md).
 
+To disable the proxy's own bridge (for example to let OptiScaler's
+`NvApiCuModuleBridge` handle the calls or to compare against the original
+0.4.3-bugfix2 behavior), set `[DLSSG] LinuxCuModuleBridge=false` in
+`dlssg_sm86.ini` (or write `true`/`false` into the companion INI as OptiScaler
+does for the open-source variant). `auto`/`1` keep the bridge on; with `false`
+both the CuModule functions and the Cubin retarget wrapper resolve to plain
+dxvk-nvapi results. `DXVK_NVAPI_CUBIN_RETARGET_SM=0` disables only the Cubin
+retarget wrapper while keeping the CuModule bridge.
+
 ## 4. Build troubleshooting
 
 ### `msvc-wine` cl wrapper not found

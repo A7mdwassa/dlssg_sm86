@@ -15,6 +15,11 @@ namespace dlssg::proxy::nvapi_bridge {
 // architecture before any spoofing is applied.
 void observeRealArch(uint32_t architecture) noexcept;
 
+// Enables/disables the CuModule and Cubin retarget bridge. Default true; false makes
+// resolveInterface ignore the bridge IDs and return plain dxvk-nvapi results
+// (companion INI [DLSSG] LinuxCuModuleBridge=false, for one-to-one baseline comparisons).
+void setBridgeEnabled(bool enabled) noexcept;
+
 // Called after nvapi_QueryInterface(id) returned `real_function`.
 // Returns a bridge/wrapper pointer when this interface should be handled by
 // the bridge, or nullptr to keep the original NVAPI result.

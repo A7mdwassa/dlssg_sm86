@@ -161,6 +161,7 @@ struct BridgeState {
     int twins_target_sm = 0;
     uint32_t real_arch = 0;
     bool bridge_logged = false;
+    bool bridge_enabled = true;
     PFN_CreateCubinWithName original_create_cubin_name = nullptr;
     PFN_CreateCubinEx original_create_cubin_ex = nullptr;
     PFN_CreateCubinExV2 original_create_cubin_ex_v2 = nullptr;
@@ -528,11 +529,22 @@ void observeRealArch(uint32_t architecture) noexcept {
     s.real_arch = architecture;
 }
 
+void setBridgeEnabled(bool enabled) noexcept {
+    BridgeState& s = state();
+    std::lock_guard<std::mutex> lock(s.mutex);
+    s.bridge_enabled = enabled;
+}
+
 void* resolveInterface(uint32_t id, void* real_function) noexcept {
     const bool cu_module = isCuModuleInterfaceId(id);
     const bool cubin = !cu_module && isCubinShaderInterfaceId(id);
     if (!cu_module && !cubin) return nullptr;
     if (!isWineEnvironment()) return nullptr;
+    {
+        BridgeState& s = state();
+        std::lock_guard<std::mutex> lock(s.mutex);
+        if (!BridgeAllowedByConfig(s.bridge_enabled)) return nullptr;
+    }
 
     if (cu_module) {
         if (real_function != nullptr) return nullptr;

@@ -88,6 +88,10 @@ the native/Python tests.
   `CreateFeature` `status:"0x1"` / `succeeded:true`, 65 CU functions with
   status 0, 64 chain launches with status 0, evaluate
   `failed_launches_total:0`.
+- `[DLSSG] LinuxCuModuleBridge` (`auto`/true default, false turns off both the
+  CuModule functions and the Cubin retarget wrapper) makes the bridge
+  switchable for OptiScaler's own bridge or one-to-one baseline comparisons.
+  `DXVK_NVAPI_CUBIN_RETARGET_SM=0` disables only the retarget wrapper.
 
 ## Kernel selection / routing
 

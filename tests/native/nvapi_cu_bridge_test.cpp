@@ -134,6 +134,9 @@ TEST_CASE(nvapi_cu_bridge_policy_ids_and_target_sm) {
     CHECK(!shouldWrapCubinShaders(false, false, true, 86, &dummy));
     CHECK(!shouldWrapCubinShaders(true, true, true, 0, &dummy));
     CHECK(!shouldWrapCubinShaders(true, true, true, 86, nullptr));
+    CHECK(BridgeAllowedByConfig(std::nullopt));
+    CHECK(BridgeAllowedByConfig(true));
+    CHECK(!BridgeAllowedByConfig(false));
 
     CHECK_EQ(resolveTargetSm(0x160, nullptr), 75);
     CHECK_EQ(resolveTargetSm(0x170, nullptr), 86);

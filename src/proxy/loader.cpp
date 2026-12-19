@@ -21,6 +21,7 @@
 #include "proxy/runtime_request.h"
 #include "proxy/loader/arch_spoof.h"
 #include "proxy/loader/log.h"
+#include "proxy/loader/nvapi_cu_bridge.h"
 
 #if defined(DLSSG_TARGET_WINMM)
 #include "proxy/generated/winmm/proxy.h"
@@ -174,6 +175,7 @@ struct Settings {
     bool spoof_install = true;
     bool spoof_explicit_key = false;
     spoof::ArchSpoofValue spoof_value = spoof::ArchSpoofValue::Blackwell;
+    bool linux_cu_module_bridge = true;
 
     bool force_sm86 = false;
     bool simulate_ampere = false;
@@ -549,6 +551,19 @@ void parseSettingsText(const std::string& text, Settings& settings,
             } else {
                 settings.fg_mode_performance =
                     *mode == ini::PerformanceMode::Performance;
+            }
+        }
+        if (const auto raw_bridge = doc.get("DLSSG", "LinuxCuModuleBridge")) {
+            const std::string value =
+                ini::lowerAscii(ini::trimAscii(*raw_bridge));
+            if (value.empty() || value == "auto" || value == "true" || value == "1") {
+                settings.linux_cu_module_bridge = true;
+            } else if (value == "false" || value == "0") {
+                settings.linux_cu_module_bridge = false;
+            } else {
+                recordInvalid(settings, pending, "DLSSG", "LinuxCuModuleBridge",
+                              *raw_bridge, "Auto, true or false",
+                              "not Auto, true or false", settings.fg_enabled);
             }
         }
     }
@@ -1130,6 +1145,7 @@ void initializeSettings() {
         text.clear();
     }
     parseSettingsText(text, settings, pending);
+    nvapi_bridge::setBridgeEnabled(settings.linux_cu_module_bridge);
     log::init(settings.log_config);
     state.log_path_wide = utf8ToWide(log::logFilePath());
 
