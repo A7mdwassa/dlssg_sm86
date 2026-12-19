@@ -24,6 +24,10 @@ the native/Python tests.
 - Six proxies are one source compiled under `version`, `winmm`, `dbghelp`,
   `dinput8`, `dxgi`, `d3d12`; the first loaded is active, later ones are
   `standby`. Forwarders preserve names+ordinals.
+- Existing-module checks in `prepareLoadRequest` use pure
+  `GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, ...)` (not
+  `GetModuleHandleW`) so OptiScaler's lazy `LoadLibraryW` `GetModuleHandleW`
+  hook cannot recurse with this proxy's `LoadLibrary` hook.
 - INI values are strict: out-of-range/invalid values emit
   `configuration_invalid` and disable the owning feature group, never clamp.
   `[FrameGeneration] Engine` selects DLSS (6X cap) or XeSS (4X cap, `>3` refused

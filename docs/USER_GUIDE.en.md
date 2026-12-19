@@ -1,6 +1,8 @@
 # DLSSG for SM86 (Proxy Build) — v0.4.3-bugfix2
 
-[中文](README.md) · **English**
+> **Archived guide:** This is the original release-package user guide and changelog, preserved here for installation, configuration and feature reference. See the repository [`README.md`](../README.md), [`BUILDING.md`](BUILDING.md), and [`DEVELOPMENT.md`](DEVELOPMENT.md) for source, build scripts, and contributor documentation.
+
+[中文](USER_GUIDE.zh-CN.md) · **English**
 
 Unified **Windows x64 / D3D12** proxy layer that enables and accelerates **NVIDIA DLSS Frame Generation (DLSS-G, up to 6X)** and optional **XeSS-FG (2X–4X)** on **RTX 30 (SM86)** and **RTX 20 (SM75)** GPUs, adds **Precision / Performance** two-tier INT8 acceleration for **DLSS Super Resolution (SR)** and **DLSS Ray Reconstruction (RR)**, and includes a built-in **in-game Debug HUD, live Official FP16 hotkey A/B toggle, and per-frame GPU timing logger** with zero external tools required.
 
@@ -210,7 +212,7 @@ Mode=Mixed
 
 - **Per-tier SR overrides**: Set `TierDLAA`, `TierQuality`, `TierBalanced`, `TierPerformance`, `TierUltraPerformance`, or `TierUltraQuality` under `[SuperResolution]` to `Auto`, `Native`, `Off`, `M-PERF`, `L-PERF`, `M-INT8`, `L-INT8`, `M-FP16`, or `L-FP16`. **Note**: Precision (`*-INT8`) and Performance (`*-PERF`) tiers cannot be mixed in the same session, though either mixes freely with `Native` / `*-FP16`.
 - **Official FP16 reference**: `Mode=M-FP16` / `L-FP16` pins official FP16 presets for comparison (or simply use the live `ToggleOfficialKey` hotkey below without restarting).
-- **Strict validation**: Invalid values log `configuration_invalid` and disable that feature rather than silently falling back. Full key reference: [`docs/INSTALL.en.md`](docs/INSTALL.en.md).
+- **Strict validation**: Invalid values log `configuration_invalid` and disable that feature rather than silently falling back. Full key reference: [`docs/INSTALL.en.md`](INSTALL.en.md).
 
 </details>
 
@@ -414,7 +416,7 @@ No. When off, overhead is a single atomic read; when on, GPU timestamps are read
 6X requires setting `MaxGeneratedFrames=5` **and** a game with a 6X / Dynamic MFG Streamline plugin (most games cap at 4X in their plugin). Early Streamline games (DLSS-G ≤ 3.8.x, e.g. *The Witcher 3*, *Spider-Man Remastered*, *Atomic Heart*) are passed through untouched (`game_runtime_generation`).
 
 **Q8: Windows SmartScreen or antivirus flags the DLLs.**
-Unsigned or self-signed DLLs trigger reputation prompts rather than malware detection; signed releases sign our 11 project DLLs while leaving bundled NVIDIA runtimes untouched. Verify integrity against `*.zip.sha256` and `manifest.json` (signing workflow: [`docs/SIGNING.md`](docs/SIGNING.md)).
+Unsigned or self-signed DLLs trigger reputation prompts rather than malware detection; signed releases sign our 11 project DLLs while leaving bundled NVIDIA runtimes untouched. Verify integrity against `*.zip.sha256` and `manifest.json` (signing workflow: [`docs/SIGNING.md`](SIGNING.md)).
 
 **Q9: `Engine=XeSS` exits with `0xE0D55001` or runs slower than DLSS-G.**
 XeSS-FG does not fall back to DLSS-G: unsupported HDR `RGBA16F` backbuffers or `UseHudless=1` without a game HUD-less surface trigger `xefg_feature_refused` / `xefg_kernel_fatal` (`0xE0D55001`). On RTX 30 at 4K, DLSS-G is substantially faster and recommended.
@@ -470,7 +472,7 @@ It has nothing to do with in-game RT settings. It only selects Frame Generation'
 - **Windows x64 / D3D12 only** (no Vulkan support).
 - **Base FPS governs FG visual quality**: low base frame rates exaggerate artifacts at 3X–6X; raise base FPS with SR acceleration or settings first.
 
-Full documentation: [`docs/INSTALL.en.md`](docs/INSTALL.en.md), [`docs/CAPTURE.md`](docs/CAPTURE.md), [`docs/CAPTURE_SR.md`](docs/CAPTURE_SR.md), and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Full documentation: [`docs/INSTALL.en.md`](INSTALL.en.md), [`docs/CAPTURE.md`](CAPTURE.md), [`docs/CAPTURE_SR.md`](CAPTURE_SR.md), and [`docs/ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ---
 

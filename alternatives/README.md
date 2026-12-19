@@ -30,4 +30,4 @@
 
 同目录里万一有好几个本项目的代理（例如 0.3.1 起那几版的四代理安装留下的 `winmm.dll` / `dbghelp.dll` / `dinput8.dll`）：进程里第一个被加载的那个运行本 mod，其余只转发、不装钩子、不读 INI、不写日志（列在 `configuration.proxies.standby` 里）。谁是第一个取决于游戏的加载顺序，抢到的若是旧版本的代理，跑的就是那个旧版本，所以升级时把多余的删掉，只留一个。
 
-签名与信任见 `docs/SIGNING.md`。一步一步的安装手册见根目录 `MANUAL.html`，版本说明见根目录 `README.md`，全部 INI 键见 `docs/INSTALL.md`。
+签名与信任见 [`docs/SIGNING.md`](../docs/SIGNING.md)。一步一步的安装手册见根目录 `MANUAL.html`，发布包版本说明见 [`docs/USER_GUIDE.zh-CN.md`](../docs/USER_GUIDE.zh-CN.md)（源码仓库总览见根目录 [`README.md`](../README.md)），全部 INI 键见 [`docs/INSTALL.md`](../docs/INSTALL.md)。

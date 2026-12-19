@@ -1,8 +1,10 @@
 # DLSSG for SM86 项目说明
 
+> **仓库补充（reconstructed source repo）**：根目录 [`README.md`](../README.md) 提供仓库总览；构建/发布脚本见 [`BUILDING.md`](BUILDING.md)，开发与架构约定见 [`DEVELOPMENT.md`](DEVELOPMENT.md)，故障排查见 [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md)，全部文档索引见 [`docs/README.md`](README.md)。原发布包用户说明归档于 [`USER_GUIDE.zh-CN.md`](USER_GUIDE.zh-CN.md) / [`USER_GUIDE.en.md`](USER_GUIDE.en.md)。
+
 Windows x64 / D3D12 上让 DLSS 帧生成（DLSS-G）在 RTX 30（SM86）与 RTX 20（SM75）上运行：代理 DLL 拦截游戏对 `nvngx_dlssg.dll` 的请求，交给随包的、未经修改的 NVIDIA 运行库 310.9.16.0（2026-10-14 起的默认模型；`-RuntimeModel 310.9` 的包是 310.9.1.0），再由后端 `sm86_backend.dll` 把运行库里只为 Ada / Blackwell 编译的内核换成内核包 `fg_kernels.dll` 里的 SM86 / SM75 版本。默认 `[Runtime] Mode=Bundled`：游戏自带的 DLSS-G 版本不参与。两个运行库模型：默认 310.9.16，备选 310.9（都到 6X）；310.1 模型已于 2026-10-05 退役。不支持 AMD 显卡。
 
-本文说明项目构成与从源码构建；面向用户的安装与使用见发布包根目录的 `README.md` 与 [`INSTALL.md`](INSTALL.md)，实现分工见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。
+本文保留原项目构成与构建说明；源码仓库总览见 [`../README.md`](../README.md)，面向用户的安装与使用见 [`USER_GUIDE.zh-CN.md`](USER_GUIDE.zh-CN.md) 与 [`INSTALL.md`](INSTALL.md)，实现分工见 [`ARCHITECTURE.md`](ARCHITECTURE.md) 与 [`DEVELOPMENT.md`](DEVELOPMENT.md)。
 
 ## 发布包里有什么
 
@@ -18,7 +20,7 @@ Windows x64 / D3D12 上让 DLSS 帧生成（DLSS-G）在 RTX 30（SM86）与 RTX
 | `dlssg_sm86/rr/nvngx_dlssd.dll`、`dlssg_sm86/rr/index.json`、`dlssg_sm86/rr/set_sm_86/`、`dlssg_sm86/rr/set_sm_75/` | 光线重建 snippet 310.9.0.0（原样）与 RTX 30 / 20 的混合 INT8 内核集（目录包），只在 `[RayReconstruction] Mode=Mixed` 时用到（`docs/RR.md`） |
 | `dlssg_sm86/xefg/xefg_kernels.dll` | XeSS-FG 模型包（`Engine=XeSS` 用） |
 | `manifest.json` / `validation.json` | 每个文件的大小与 SHA-256、构建检查结果 / GPU 验证状态 |
-| `README.md`、`README.en.md`、`MANUAL.html`、`MANUAL.en.html`、`LICENSE.md`、`THIRD_PARTY_NOTICES.txt`、`docs/` | 说明、安装手册、许可与第三方声明 |
+| `MANUAL.html`、`MANUAL.en.html`、`LICENSE.md`、`THIRD_PARTY_NOTICES.txt`、`docs/`（含归档的 `USER_GUIDE.zh-CN.md` / `USER_GUIDE.en.md`） | 说明、安装手册、许可与第三方声明 |
 
 ## 源码仓库
 
