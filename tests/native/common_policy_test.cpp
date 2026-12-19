@@ -148,13 +148,20 @@ TEST_CASE(spoof_exclusions) {
 
 TEST_CASE(spoof_arch_and_peek) {
     using namespace dlssg::spoof;
-    Policy auto_policy;
+    Policy default_policy; // Blackwell default
+    CHECK_EQ(reportedArch(0x160, default_policy), 0x1b0u);
+    CHECK_EQ(reportedArch(0x170, default_policy), 0x1b0u);
+    CHECK_EQ(reportedArch(0x190, default_policy), 0x190u);
+    CHECK_EQ(reportedArch(0x1b0, default_policy), 0x1b0u);
+
+    Policy auto_policy = default_policy;
+    auto_policy.value = ArchSpoofValue::Auto;
     CHECK_EQ(reportedArch(0x160, auto_policy), 0x1b0u); // Turing -> Blackwell
     CHECK_EQ(reportedArch(0x170, auto_policy), 0x190u); // Ampere -> Ada
     CHECK_EQ(reportedArch(0x190, auto_policy), 0x190u); // Ada unchanged
     CHECK_EQ(reportedArch(0x1b0, auto_policy), 0x1b0u);
 
-    Policy p = auto_policy;
+    Policy p = default_policy;
     p.value = ArchSpoofValue::Blackwell;
     CHECK_EQ(reportedArch(0x170, p), 0x1b0u);
     p.value = ArchSpoofValue::Ada;
@@ -164,6 +171,9 @@ TEST_CASE(spoof_arch_and_peek) {
 
     uint32_t out = 0;
     Policy ap;
+    CHECK(applySpoofForCaller(0x170, "C:\\Games\\Game\\sl.dlss_g.dll", ap, out));
+    CHECK_EQ(out, 0x1b0u);
+    ap.value = ArchSpoofValue::Auto;
     CHECK(applySpoofForCaller(0x170, "C:\\Games\\Game\\sl.dlss_g.dll", ap, out));
     CHECK_EQ(out, 0x190u);
     CHECK(!applySpoofForCaller(0x170, "C:\\Windows\\System32\\nvapi64.dll", ap, out));
@@ -175,12 +185,14 @@ TEST_CASE(spoof_arch_and_peek) {
     CHECK(peek.enabled);
     CHECK(peek.install_spoof);
     CHECK(!peek.explicit_spoof_key);
-    CHECK_EQ(peek.value, ArchSpoofValue::Auto);
+    CHECK_EQ(peek.value, ArchSpoofValue::Blackwell);
+    CHECK(!peek.explicit_value_key);
     const auto policy = policyFromPeek(peek);
     CHECK(policy.automatic);
     CHECK(!releaseRecords(policy, false, true));
     CHECK(!releaseRecords(policy, true, false));
     CHECK(releaseRecords(policy, true, true));
+    CHECK_EQ(parsePeek("1", "1", "auto").value, ArchSpoofValue::Auto);
 
     peek = parsePeek("0", "1", "0x1b0");
     CHECK(!peek.enabled);
@@ -194,7 +206,7 @@ TEST_CASE(spoof_arch_and_peek) {
     peek = parsePeek("1", "0", "garbage");
     CHECK(!peek.install_spoof);
     CHECK(peek.explicit_spoof_key);
-    CHECK_EQ(peek.value, ArchSpoofValue::Auto);
+    CHECK_EQ(peek.value, ArchSpoofValue::Blackwell);
     CHECK(!peek.explicit_value_key);
     CHECK(releaseRecords(policyFromPeek(parsePeek("1", "1", "ada")), false, false));
 

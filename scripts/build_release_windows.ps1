@@ -311,7 +311,13 @@ try {
         "src\backend\snippet\sr_310_7\sr_route.cpp",
         "src\backend\xefg\xefg_descriptors.cpp",
         "src\backend\xefg\xefg_engine.cpp",
-        "src\pack\kernel_set.cpp"
+        "src\pack\kernel_set.cpp",
+        "third_party\Detours\src\detours.cpp",
+        "third_party\Detours\src\modules.cpp",
+        "third_party\Detours\src\disasm.cpp",
+        "third_party\Detours\src\disolx64.cpp",
+        "third_party\Detours\src\image.cpp",
+        "third_party\Detours\src\creatwth.cpp"
     ) | ForEach-Object { Join-Path $Root $_ }
 
     Write-Host "Building sm86_backend.dll ..."
@@ -320,7 +326,8 @@ try {
         $clArgs = @(
             "/nologo", "/std:c++20", "/EHsc", "/W3", "/utf-8",
             "/D_CRT_SECURE_NO_WARNINGS", "/DDLSSG_BACKEND_EXPORTS",
-            "/I", (Join-Path $Root "src")
+            "/I", (Join-Path $Root "src"),
+            "/I", (Join-Path $Root "third_party\Detours\src")
         ) + $backendSources + @(
             "/LD", "/Fe:sm86_backend.dll", "/link", "/SUBSYSTEM:WINDOWS"
         )

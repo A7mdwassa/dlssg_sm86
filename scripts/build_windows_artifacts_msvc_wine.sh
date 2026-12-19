@@ -35,11 +35,17 @@ cat > "$BACKEND_DIR/backend.rsp" <<'EOF'
 ../../src/backend/xefg/xefg_descriptors.cpp
 ../../src/backend/xefg/xefg_engine.cpp
 ../../src/pack/kernel_set.cpp
+../../third_party/Detours/src/detours.cpp
+../../third_party/Detours/src/modules.cpp
+../../third_party/Detours/src/disasm.cpp
+../../third_party/Detours/src/disolx64.cpp
+../../third_party/Detours/src/image.cpp
+../../third_party/Detours/src/creatwth.cpp
 EOF
 (
   cd "$BACKEND_DIR"
   "$MSVC_BIN/cl" /nologo /std:c++20 /EHsc /W3 /utf-8 /D_CRT_SECURE_NO_WARNINGS \
-    /DDLSSG_BACKEND_EXPORTS /I../../src @backend.rsp /LD /Fe:sm86_backend.dll \
+    /DDLSSG_BACKEND_EXPORTS /I../../src /I../../third_party/Detours/src @backend.rsp /LD /Fe:sm86_backend.dll \
     /link /SUBSYSTEM:WINDOWS >/dev/null
 )
 echo "built $BACKEND_DIR/sm86_backend.dll"

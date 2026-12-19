@@ -173,7 +173,7 @@ struct Settings {
     bool spoof_key_present = false;
     bool spoof_install = true;
     bool spoof_explicit_key = false;
-    spoof::ArchSpoofValue spoof_value = spoof::ArchSpoofValue::Auto;
+    spoof::ArchSpoofValue spoof_value = spoof::ArchSpoofValue::Blackwell;
 
     bool force_sm86 = false;
     bool simulate_ampere = false;
@@ -1456,8 +1456,7 @@ bool installFgBackend(std::string_view runtime_sha,
                       HMODULE runtime_module) {
     LoaderState& state = loaderState();
     std::lock_guard<std::recursive_mutex> lock(state.backend_mutex);
-    if (state.fg_ready) return true;
-    if (state.fg_install_attempted) return false;
+    if (state.fg_install_attempted && !state.fg_ready) return false;
     state.fg_install_attempted = true;
     if (!ensureBackendLoaded("frame_generation")) return false;
     Settings& settings = state.settings;

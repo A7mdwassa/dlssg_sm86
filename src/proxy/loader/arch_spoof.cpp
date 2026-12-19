@@ -58,13 +58,20 @@ std::string installedFields(Trigger trigger, bool automatic,
     out += ',';
     out += log::jsonBoolField("default", automatic);
     out += ',';
+    const uint32_t reported_turing =
+        value == spoof::ArchSpoofValue::Ada ? sm::kArchAda : sm::kArchBlackwell;
+    const uint32_t reported_ampere =
+        value == spoof::ArchSpoofValue::Blackwell ? sm::kArchBlackwell : sm::kArchAda;
     out += log::jsonStringField("spoof_arch_value", archValueName(value));
     out += ',';
-    out += log::jsonNumberField("reported_arch_turing", sm::kArchBlackwell);
+    out += log::jsonNumberField("reported_arch_turing", reported_turing);
     out += ',';
-    out += log::jsonNumberField("reported_arch_ampere", sm::kArchAda);
+    out += log::jsonNumberField("reported_arch_ampere", reported_ampere);
     out += ',';
-    out += log::jsonRawField("rewrites_archs", "[432,400]");
+    out += log::jsonRawField(
+        "rewrites_archs",
+        "[" + std::to_string(reported_turing) + "," +
+            std::to_string(reported_ampere) + "]");
     out += ',';
     out += log::jsonRawField(
         "excluded_modules",
@@ -486,8 +493,11 @@ spoof::Peek peekSpoofPolicy(const wchar_t* ini_path) noexcept {
     } else if (equals(value, "blackwell") || equals(value, "0x1b0")) {
         peek.value = spoof::ArchSpoofValue::Blackwell;
         peek.explicit_value_key = true;
-    } else {
+    } else if (equals(value, "auto")) {
         peek.value = spoof::ArchSpoofValue::Auto;
+        peek.explicit_value_key = false;
+    } else {
+        peek.value = spoof::ArchSpoofValue::Blackwell;
         peek.explicit_value_key = false;
     }
     return peek;
