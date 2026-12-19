@@ -29,8 +29,8 @@ Before non-trivial work, read the relevant parts of:
 6. `docs/reconstructed/EVIDENCE.md` — reverse-engineering source of truth.
 7. `docs/reconstructed/PORTABILITY.md` — what is and is not live-verified.
 
-For end-user installation/config prose, see `docs/USER_GUIDE.*.md` and
-`docs/INSTALL*.md`.
+For configuration defaults see `config/dlssg_sm86.ini`; for diagnostics and the
+full documentation map see `docs/TROUBLESHOOTING.md` and `docs/README.md`.
 
 ## 3. Non-negotiable constraints
 

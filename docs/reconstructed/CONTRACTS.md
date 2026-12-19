@@ -33,8 +33,8 @@ the native/Python tests.
   `[FrameGeneration] Engine` selects DLSS (6X cap) or XeSS (4X cap, `>3` refused
   as `max_generated_frames_unsupported`). Removed keys are not read.
 - Effective SR keys in the binary include `Auto-INT8`, `Auto-PERF` and per-tier
-  `Tier*` overrides despite stale INSTALL prose claiming removal (binary +
-  README + `version.dll` strings are authoritative).
+  `Tier*` overrides despite older prose claiming removal (binary + `version.dll` strings are
+  authoritative).
 - Runtime selection (`Bundled`/`External`/`Pinned`) enforces the backend's
   runtime SHA-256; failures refuse the `nvngx_dlssg.dll` load rather than
   handing back the game's runtime. Relative paths resolve against the proxy

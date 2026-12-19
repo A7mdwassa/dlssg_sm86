@@ -24,7 +24,7 @@ runtime DLLs, kernel packs, IDA databases, or other opaque binary payloads.
 | Build or stage a release tree | [`docs/BUILDING.md`](docs/BUILDING.md) |
 | Understand modules, contracts, and change workflow | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) |
 | Diagnose a game, build, or log issue | [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) |
-| Install/configure the mod as an end user | [`docs/USER_GUIDE.en.md`](docs/USER_GUIDE.en.md) · [`docs/USER_GUIDE.zh-CN.md`](docs/USER_GUIDE.zh-CN.md) · [`docs/INSTALL.en.md`](docs/INSTALL.en.md) |
+| Configure the mod | [`config/dlssg_sm86.ini`](config/dlssg_sm86.ini) · [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) |
 | Browse all documentation | [`docs/README.md`](docs/README.md) |
 | See recovered binary contracts | [`docs/reconstructed/CONTRACTS.md`](docs/reconstructed/CONTRACTS.md) |
 | See the evidence ledger | [`docs/reconstructed/EVIDENCE.md`](docs/reconstructed/EVIDENCE.md) |
@@ -95,13 +95,13 @@ runtime DLLs, kernel packs, IDA databases, or other opaque binary payloads.
 │   ├── python/                    34 Python stdlib tests
 │   ├── fixtures/                  Synthetic pack and Win32 stub fixtures
 │   └── golden/surface.json        Pinned external export/ABI surface
-└── docs/                          User guides, architecture, reconstruction evidence, operations
+└── docs/                          Repository guides, reconstructed contracts/evidence, verification reports
 ```
 
 Ignored external inputs:
 
-- `dlssg_sm86/` — local reference kernel packs, runtime DLLs, and optional
-  genuine backend/runtime binaries (never committed).
+- `dlssg_sm86/` — local reference kernel packs and runtime DLLs (never
+  committed).
 - `version.dll`, `alternatives/*.dll`, `*.i64` — shipped reference binaries and
   IDA databases used for fidelity checks (never committed).
 - `build/`, `build-win/`, `out/`, `dist/` — build outputs and download caches.
@@ -192,16 +192,14 @@ and [`docs/reconstructed/EVIDENCE.md`](docs/reconstructed/EVIDENCE.md) for the
 exact commands, logs, hashes, and remaining unverified areas (other GPUs/games,
 native Windows execution, full SR/RR/XeSS output fidelity, and signing).
 
-## Configuration and user documentation
+## Configuration and documentation
 
-- Archived end-user guides: [`docs/USER_GUIDE.en.md`](docs/USER_GUIDE.en.md)
-  and [`docs/USER_GUIDE.zh-CN.md`](docs/USER_GUIDE.zh-CN.md).
-- Full INI reference: [`docs/INSTALL.en.md`](docs/INSTALL.en.md) /
-  [`docs/INSTALL.md`](docs/INSTALL.md).
-- Architectural deep dives: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
-  [`docs/CAPTURE.md`](docs/CAPTURE.md), [`docs/CAPTURE_SR.md`](docs/CAPTURE_SR.md).
-- Optional Authenticode signing: [`docs/SIGNING.md`](docs/SIGNING.md).
 - Factory INI: [`config/dlssg_sm86.ini`](config/dlssg_sm86.ini).
+- Runtime diagnostics and logs: [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
+- Full documentation index: [`docs/README.md`](docs/README.md).
+- Recovered contracts and evidence:
+  [`docs/reconstructed/CONTRACTS.md`](docs/reconstructed/CONTRACTS.md) ·
+  [`docs/reconstructed/EVIDENCE.md`](docs/reconstructed/EVIDENCE.md).
 
 Common defaults: `Engine=DLSS`, `MaxGeneratedFrames=3` (4X), `Optimized=1`,
 `Preset=A`, `[Runtime] Mode=Bundled`, logging at `dlssg_sm86\logs\dlssg_sm86.log`.
@@ -210,12 +208,6 @@ multiplayer titles with anti-cheat.
 
 ## Known limitations
 
-- The repository is a **behavior-first reconstruction**. Portable modules and
-  Windows compile/link/export surfaces are tested here; the reconstructed
-  Windows backend adapter fails closed for GPU hook installation until the
-  full hardware adapter is implemented. Live GPU runs recorded in
-  `PORTABILITY.md` used the matching shipped `sm86_backend.dll` alongside the
-  rebuilt proxy.
 - NVIDIA runtime DLLs and kernel/weight/shader payloads are third-party binary
   assets with their own terms and are not redistributed in git. The
   `dlssg_sm86/` folder is a local, gitignored input required by pinned builds.

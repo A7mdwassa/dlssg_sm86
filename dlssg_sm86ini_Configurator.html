@@ -608,7 +608,7 @@ Mode=Bundled
 Level=1
 Directory=dlssg_sm86\logs
 
-; More advanced / [Compatibility] / [Debug] keys (DebugHud, ToggleOfficialKey, MarkerScale, Capture, CaptureSR, FrameTiming, Router, etc.): see docs\INSTALL.md
+; More advanced / [Compatibility] / [Debug] keys (DebugHud, ToggleOfficialKey, MarkerScale, Capture, CaptureSR, FrameTiming, Router, etc.): see docs/README.md
 </script>
 
 <script>
@@ -983,8 +983,8 @@ const SECTIONS = [
         label: { zh: 'DLSS-G 抓帧数', en: 'DLSS-G capture frames' },
         type: 'text', def: '0', omitWhenDefault: true,
         help: {
-          zh: 'DLSS-G 最小可复现离线回放抓帧（<b>0</b> = 关闭，不写入 INI；默认启用 mip-0 裁剪、跨帧去重与无损 <code>.bin.zlib</code> 压缩）。详见 <code>docs\\CAPTURE.md</code>。',
-          en: 'Minimal reproducible DLSS-G offline replay capture count (<b>0</b> = off, omitted; defaults to mip-0 crop, cross-frame dedup & lossless <code>.bin.zlib</code>). See <code>docs\\CAPTURE.md</code>.'
+          zh: 'DLSS-G 最小可复现离线回放抓帧（<b>0</b> = 关闭，不写入 INI；默认启用 mip-0 裁剪、跨帧去重与无损 <code>.bin.zlib</code> 压缩）。详见 <code>docs\\reconstructed\\CONTRACTS.md</code>。',
+          en: 'Minimal reproducible DLSS-G offline replay capture count (<b>0</b> = off, omitted; defaults to mip-0 crop, cross-frame dedup & lossless <code>.bin.zlib</code>). See <code>docs\\reconstructed\\CONTRACTS.md</code>.'
         }
       },
       {
@@ -992,8 +992,8 @@ const SECTIONS = [
         label: { zh: 'DLSS 超分 (SR) 抓帧数', en: 'DLSS SR capture frames' },
         type: 'text', def: '0', omitWhenDefault: true,
         help: {
-          zh: 'DLSS 超分（feature 1）最小可复现抓帧（<b>0</b> = 关闭，不写入 INI；默认仅录输入、子矩形裁剪、跨帧去重与无损 <code>.bin.zlib</code> 压缩）。详见 <code>docs\\CAPTURE_SR.md</code>。',
-          en: 'Minimal reproducible DLSS Super Resolution (feature 1) capture count (<b>0</b> = off, omitted; defaults to inputs-only, subrect crop, dedup & lossless <code>.bin.zlib</code>). See <code>docs\\CAPTURE_SR.md</code>.'
+          zh: 'DLSS 超分（feature 1）最小可复现抓帧（<b>0</b> = 关闭，不写入 INI；默认仅录输入、子矩形裁剪、跨帧去重与无损 <code>.bin.zlib</code> 压缩）。详见 <code>docs\\reconstructed\\CONTRACTS.md</code>。',
+          en: 'Minimal reproducible DLSS Super Resolution (feature 1) capture count (<b>0</b> = off, omitted; defaults to inputs-only, subrect crop, dedup & lossless <code>.bin.zlib</code>). See <code>docs\\reconstructed\\CONTRACTS.md</code>.'
         }
       },
       {

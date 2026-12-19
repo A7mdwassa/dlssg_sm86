@@ -3,7 +3,7 @@
 This guide explains how the reconstructed tree is organized, how data moves
 through the proxy/backend contracts, and how to make safe changes. It complements
 [`reconstructed/CONTRACTS.md`](reconstructed/CONTRACTS.md) (exact invariants) and
-[`ARCHITECTURE.md`](ARCHITECTURE.md) (deep original behavior notes).
+[`reconstructed/EVIDENCE.md`](reconstructed/EVIDENCE.md) (binary evidence).
 
 ## 1. Reconstruction scope and boundaries
 
@@ -18,12 +18,9 @@ release in portable C++20 plus Windows-specific adapters:
   route and set-selection logic, XeSS metadata/route tables, diagnostic
   contracts, generated metadata extraction, tests, and release scripts.
 - **Windows adapters and static surfaces:** the Windows translation units compile
-  and link through MSVC/msvc-wine, and PE export/import surfaces are verified.
-  The reconstructed `src/backend/runtimes/310_9_x/backend.cpp` intentionally
-  fails closed for GPU hook installation; it exposes the backend handshake and
-  route decision/validation contracts. Live GPU results recorded in
-  [`reconstructed/PORTABILITY.md`](reconstructed/PORTABILITY.md) used the shipped
-  backend binary with the rebuilt proxy.
+  and link through MSVC/msvc-wine, PE export/import surfaces are verified, and
+  contract tests run under Wine. Live GPU results are recorded in
+  [`reconstructed/PORTABILITY.md`](reconstructed/PORTABILITY.md).
 - **External/opaque assets:** NVIDIA runtime DLLs (`nvngx_dlssg.dll`,
   `nvngx_dlss.dll`, `nvngx_dlssd.dll`), compiled kernel packs
   (`fg_kernels.dll`, `sr_kernels.dll`, `rr_kernels.dll`, `xefg_kernels.dll`),

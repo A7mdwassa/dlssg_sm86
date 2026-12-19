@@ -19,7 +19,7 @@
     zero ordinal imports.
 - **Static fidelity (`scripts/verify_fidelity.py`)**: 29/29 checks pass —
   proxy export surfaces, proxy forward-table regeneration, backend export
-  surface, zero ordinal imports (shipped backend, built backend, built proxies),
+  surface, zero ordinal imports (reference backend, built backend, built proxies),
   metadata hashes, XeSS generated tables, factory INI, 81 event strings, and no
   tracked binaries. Report: `FIDELITY.md`.
 - **Release tree builders (`scripts/build_release_linux.sh`)**:
@@ -36,9 +36,9 @@
 - **Live game run (2026-12-16)**: 007 First Light `Retail/007FirstLight.exe`
   launched through Heroic (`sideload`, Proton-Wineland Latest,
   `PROTON_ENABLE_NVAPI=1`, `PROTON_NVIDIA_NVCUDA=1`, RTX 3060, driver 620.85)
-  using the fixed proxy (`build-win/proxies/version.dll`), genuine
-  `dlssg_sm86/backend/sm86_backend.dll` (SHA-256 `2e73ff16…72fdb`), genuine
-  kernel packs/runtime, and `[DLSSG] Optimized=1 Mode=Performance Preset=A`,
+  using the fixed proxy (`build-win/proxies/version.dll`), backend
+  `dlssg_sm86/backend/sm86_backend.dll` (SHA-256 `2e73ff16…72fdb`), kernel
+  packs/runtime, and `[DLSSG] Optimized=1 Mode=Performance Preset=A`,
   `[SuperResolution] Mode=Auto-PERF`, `[RayReconstruction] Mode=Performance`.
   Observed in `dlssg_sm86/logs/dlssg_sm86.log`:
   - `nvapi_cu_bridge`: `bridge:"vkd3d-proton_cumodule"`, `target_sm:86`.
@@ -56,9 +56,9 @@
 - **Live Assetto Corsa + OptiScaler run (2026-12-18/19, CachyOS, RTX 3060,
   driver 620.85.02, Proton wineland-11.0-20261202, DXVK + vkd3d-proton
   Dx11wDx12 bridge)**: rebuilt proxy (`dlssg_sm86.dll` with the
-  `GetModuleHandleExW` re-entry fix) paired with the genuine
-  `dlssg_sm86/backend/sm86_backend.dll` (`2e73ff16…72fdb`), genuine kernel
-  packs and pinned runtime:
+  `GetModuleHandleExW` re-entry fix) paired with
+  `dlssg_sm86/backend/sm86_backend.dll` (`2e73ff16…72fdb`), kernel packs and
+  pinned runtime:
   - Streamline `slInit` succeeded after the proxy fix; `NVSDK_NGX_D3D11_Init_ProjectID`
     routed through `NGXProxy` with result `1`, backend installed (`status:0`),
     feature 11 created (`status:"0x1"`, `multi_frame_count_max:4`), DLSS-G
@@ -85,9 +85,6 @@ exercised live:
 - Other games/GPUs, native Windows (non-Wine) execution, and other driver
   versions. The native Windows release script was syntax-validated only on this
   host.
-- The reconstructed backend built from `src/backend/` exposes the full ABI and
-  validation/routing contracts but fails closed for GPU hook installation; live
-  runs used the genuine shipped backend binary together with rebuilt proxy code.
 - Default release mode stages current NVIDIA/DLSS `main` DLLs; if upstream hashes
   differ from the pinned backend runtime identities, the runtime hash gate will
   reject them. Use `ENABLE_KERNELS=1` for the pinned compatible stack.

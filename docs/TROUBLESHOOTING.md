@@ -1,9 +1,9 @@
 # Troubleshooting and Diagnostics
 
 Use this page for build failures, release-tree problems, and game/runtime
-diagnostics. For full INI key behavior see [`INSTALL.en.md`](INSTALL.en.md) or
-[`INSTALL.md`](INSTALL.md); for user-facing setup see
-[`USER_GUIDE.en.md`](USER_GUIDE.en.md) / [`USER_GUIDE.zh-CN.md`](USER_GUIDE.zh-CN.md).
+diagnostics. Configuration defaults live in
+[`config/dlssg_sm86.ini`](../config/dlssg_sm86.ini); the documentation map is
+[`README.md`](README.md).
 
 ## 1. Logs and where to look
 
@@ -97,13 +97,11 @@ result matches the selected mode. Other files/config are preserved.
    - one of `proxies/{version,winmm,dbghelp,dinput8,dxgi,d3d12}.dll` for normal
      system-DLL proxy loading.
 2. Check the release tree contains the corresponding `dlssg_sm86\` directory
-   next to the proxy (or beside the game EXE when using a subdirectory `.asi`;
-   see original install/architecture notes).
+   beside the proxy (or beside the game EXE when using a subdirectory `.asi`).
 3. Set `[Logging] Level=2` and restart the game (INI is read at startup).
 4. If the log has no lines for the game EXE, the game does not load that proxy
    name. Exit the game, remove the current proxy DLL, and try the next filename
-   in the order documented in [`INSTALL.en.md`](INSTALL.en.md) / the archived
-   user guide: `version` → `winmm` → `dbghelp` → `dinput8` → `dxgi` →
+   in this order: `version` → `winmm` → `dbghelp` → `dinput8` → `dxgi` →
    `d3d12`. Never place two project proxies together; `dxgi`/`d3d12` are
    last-resort render-path proxies.
 5. Confirm the proxy is not a naive rename of the wrong target binary. Each
@@ -194,10 +192,9 @@ mirrors only in `ENABLE_KERNELS=1`; default mode downloads raw NVIDIA/DLSS
 
 Check that the script completed without errors and that the expected files exist.
 In pinned mode verify the four kernel packs and three pinned runtime DLLs
-against the hash table in [`BUILDING.md`](BUILDING.md). Remember a built backend
-from this reconstructed source is **not** the same as the shipped genuine
-backend used in historical live GPU validation; see the limitations in
-[`reconstructed/PORTABILITY.md`](reconstructed/PORTABILITY.md).
+against the hash table in [`BUILDING.md`](BUILDING.md). See
+[`reconstructed/PORTABILITY.md`](reconstructed/PORTABILITY.md) for verification
+status.
 
 ## 5. Kernel pack and route issues
 
@@ -234,9 +231,9 @@ python3 scripts/perf/frame_timing_report.py <frame_timing.txt>
 ```
 
 - Capture controls (`[Debug] Capture*`, capture start modes, key gates/timeouts)
-  follow the contracts in `reconstructed/CONTRACTS.md` and
-  [`CAPTURE.md`](CAPTURE.md) / [`CAPTURE_SR.md`](CAPTURE_SR.md). Capture options
-  that alias pointers are intentionally demoted to non-reproducible/opaque.
+  follow the contracts in `reconstructed/CONTRACTS.md` and the capture option
+  tests. Capture options that alias pointers are intentionally demoted to
+  non-reproducible/opaque.
 
 ## 7. When reporting an issue
 

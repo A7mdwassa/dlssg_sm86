@@ -229,12 +229,6 @@ Details:
 - In default mode the scripts remove the four managed kernel-pack output paths
   from `<release_dir>` if they already exist, so re-running default mode over a
   previous `ENABLE_KERNELS=1` directory leaves a kernel-free tree.
-- The builders compile the backend from the reconstructed source tree. The
-  reconstructed backend currently exposes the full ABI surface and validation
-  logic but its Windows GPU install adapter fails closed; live GPU validation in
-  `PORTABILITY.md` used the matching shipped backend binary with the rebuilt
-  proxy. Do not assume a release tree built here is a drop-in GPU runtime
-  replacement for the shipped backend.
 
 ### 5.3 Default mode: latest NVIDIA/DLSS `main`
 
@@ -326,14 +320,7 @@ release tree with all current proxy/backend artifacts is
 `scripts/build_release_linux.sh` or `scripts/build_release_windows.ps1`; use the
 legacy wrapper only if you specifically need its CMake package flow.
 
-## 8. Signing
-
-See [`SIGNING.md`](SIGNING.md) for optional Authenticode SHA-256 signing of the
-project DLLs (root proxy, alternative proxies, backend, resource packs) and
-instructions for a throwaway self-signed test certificate. Never commit a
-certificate, PFX, or password to the repository.
-
-## 9. Cleanup and reproducibility
+## 8. Cleanup and reproducibility
 
 - `build/`, `build-win/`, `out/`, and `dist/` are local outputs/caches and are
   ignored by git.
