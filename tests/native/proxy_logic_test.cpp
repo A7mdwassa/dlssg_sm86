@@ -682,6 +682,7 @@ TEST_CASE(proxy_log_formatting_and_file_output) {
     CHECK(content.find("{\"event\":\"log_session\"") != std::string::npos);
     CHECK(content.find("\"exe\":\"test.exe\"") != std::string::npos);
     CHECK(content.find("\"pid\":4242") != std::string::npos);
+    CHECK(content.find("\"implementation\":\"dlssg_sm86-open-source\"") != std::string::npos);
     CHECK(content.find(" E  {\"event\":\"configuration_invalid\",\"key\":\"x\"}") !=
           std::string::npos);
     CHECK(content.find(" D  {\"event\":\"qualified\"}") != std::string::npos);

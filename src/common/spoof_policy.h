@@ -18,7 +18,9 @@ enum class ArchSpoofValue : uint8_t {
 struct Policy {
     bool install = true;      // SpoofArchToGame != 0
     bool automatic = true;    // key absent or invalid at early peek
-    ArchSpoofValue value = ArchSpoofValue::Blackwell;
+    // Absent/invalid SpoofArchValue matches sdli1995 0.4.3-bugfix2 Auto:
+    // Turing reports Blackwell, Ampere reports Ada. Ada/Blackwell stay explicit.
+    ArchSpoofValue value = ArchSpoofValue::Auto;
     bool explicit_value_key = false;
 };
 
@@ -26,7 +28,7 @@ struct Peek {
     bool enabled = true;              // [General] Enabled
     bool install_spoof = true;        // SpoofArchToGame != 0
     bool explicit_spoof_key = false;  // key present and != auto
-    ArchSpoofValue value = ArchSpoofValue::Blackwell;
+    ArchSpoofValue value = ArchSpoofValue::Auto;
     bool explicit_value_key = false;
 };
 
@@ -113,7 +115,7 @@ inline std::optional<bool> parseFlagStrict(std::string_view raw) {
     return std::nullopt;
 }
 
-// Kernel32-only early peek: absent/malformed values use the Blackwell default.
+// Kernel32-only early peek: absent/invalid values count as Auto (Turing -> Blackwell, Ampere -> Ada).
 inline Peek parsePeek(std::string_view enabled,
                       std::string_view spoof_to_game,
                       std::string_view spoof_value) {
@@ -138,7 +140,7 @@ inline Peek parsePeek(std::string_view enabled,
         p.value = *v;
         p.explicit_value_key = *v != ArchSpoofValue::Auto;
     } else {
-        p.value = ArchSpoofValue::Blackwell;
+        p.value = ArchSpoofValue::Auto;
         p.explicit_value_key = false;
     }
     return p;

@@ -497,7 +497,7 @@ spoof::Peek peekSpoofPolicy(const wchar_t* ini_path) noexcept {
         peek.value = spoof::ArchSpoofValue::Auto;
         peek.explicit_value_key = false;
     } else {
-        peek.value = spoof::ArchSpoofValue::Blackwell;
+        peek.value = spoof::ArchSpoofValue::Auto;
         peek.explicit_value_key = false;
     }
     return peek;

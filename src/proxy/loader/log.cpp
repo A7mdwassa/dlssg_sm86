@@ -92,6 +92,9 @@ std::string sessionFields(const Config& config) {
     fields += jsonStringField("proxy_sha256", config.proxy_sha256);
     fields += ',';
     fields += jsonStringField("version", config.version);
+    fields += ',';
+    // Dedicated identity of the open-source reconstruction; stable binary marker for OptiScaler/version detection.
+    fields += jsonStringField("implementation", "dlssg_sm86-open-source");
     return fields;
 }
 

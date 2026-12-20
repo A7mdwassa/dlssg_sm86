@@ -174,7 +174,7 @@ struct Settings {
     bool spoof_key_present = false;
     bool spoof_install = true;
     bool spoof_explicit_key = false;
-    spoof::ArchSpoofValue spoof_value = spoof::ArchSpoofValue::Blackwell;
+    spoof::ArchSpoofValue spoof_value = spoof::ArchSpoofValue::Auto;
     bool linux_cu_module_bridge = true;
 
     bool force_sm86 = false;

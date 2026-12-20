@@ -148,9 +148,9 @@ TEST_CASE(spoof_exclusions) {
 
 TEST_CASE(spoof_arch_and_peek) {
     using namespace dlssg::spoof;
-    Policy default_policy; // Blackwell default
+    Policy default_policy; // Auto default (Turing -> Blackwell, Ampere -> Ada), matching 0.4.3-bugfix2
     CHECK_EQ(reportedArch(0x160, default_policy), 0x1b0u);
-    CHECK_EQ(reportedArch(0x170, default_policy), 0x1b0u);
+    CHECK_EQ(reportedArch(0x170, default_policy), 0x190u);
     CHECK_EQ(reportedArch(0x190, default_policy), 0x190u);
     CHECK_EQ(reportedArch(0x1b0, default_policy), 0x1b0u);
 
@@ -172,6 +172,9 @@ TEST_CASE(spoof_arch_and_peek) {
     uint32_t out = 0;
     Policy ap;
     CHECK(applySpoofForCaller(0x170, "C:\\Games\\Game\\sl.dlss_g.dll", ap, out));
+    CHECK_EQ(out, 0x190u);
+    ap.value = ArchSpoofValue::Blackwell;
+    CHECK(applySpoofForCaller(0x170, "C:\\Games\\Game\\sl.dlss_g.dll", ap, out));
     CHECK_EQ(out, 0x1b0u);
     ap.value = ArchSpoofValue::Auto;
     CHECK(applySpoofForCaller(0x170, "C:\\Games\\Game\\sl.dlss_g.dll", ap, out));
@@ -185,7 +188,7 @@ TEST_CASE(spoof_arch_and_peek) {
     CHECK(peek.enabled);
     CHECK(peek.install_spoof);
     CHECK(!peek.explicit_spoof_key);
-    CHECK_EQ(peek.value, ArchSpoofValue::Blackwell);
+    CHECK_EQ(peek.value, ArchSpoofValue::Auto);
     CHECK(!peek.explicit_value_key);
     const auto policy = policyFromPeek(peek);
     CHECK(policy.automatic);
@@ -206,7 +209,7 @@ TEST_CASE(spoof_arch_and_peek) {
     peek = parsePeek("1", "0", "garbage");
     CHECK(!peek.install_spoof);
     CHECK(peek.explicit_spoof_key);
-    CHECK_EQ(peek.value, ArchSpoofValue::Blackwell);
+    CHECK_EQ(peek.value, ArchSpoofValue::Auto);
     CHECK(!peek.explicit_value_key);
     CHECK(releaseRecords(policyFromPeek(parsePeek("1", "1", "ada")), false, false));
 
